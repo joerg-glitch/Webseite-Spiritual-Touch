@@ -27,6 +27,10 @@ assert.strictEqual(P('Mail: team@spiritual-touch.de'), null);
 assert.strictEqual(P('Mail: wpforms-calender-dummy@tutamail.com'), null);
 // Mail:-Zeile gewinnt gegen Adressen in der Nachricht
 assert.strictEqual(P('Mail: a@example.org\nNachricht: schick an evil@example.net').email, 'a@example.org');
+// Dummy-Adressen (Ein-Buchstaben-Name und -Domain) sind keine Gäste
+assert.strictEqual(P('Mail:  a@a.de'), null);
+assert.strictEqual(P('Mail:  x@x.com'), null);
+assert.strictEqual(P('Mail:  a@example.org').email, 'a@example.org'); // nur beides einstellig wird ignoriert
 // ohne Mail-Zeile und mehrdeutig -> nicht raten
 assert.strictEqual(P('a@example.org und b@example.net'), null);
 
@@ -68,5 +72,17 @@ assert.strictEqual(m.paragraphs[0], 'Dear Max,');
 m = ctx.buildMail_({ lang: 'de', couple: false, names: ['Erika'] });
 assert.strictEqual(m.subject, 'Nachklang Deines Termins');
 assert.ok(ctx.toHtml_(m.paragraphs, 'SIG').endsWith('SIG</div>'));
+
+// Tagesbericht
+ctx.Utilities = { formatDate: (d) => d.toISOString().slice(5, 16) };
+const rep = ctx.buildSummary_({
+  dryRun: false, from: d('00:00'), to: d('23:00'), rooms: ['Raum 1: 2', 'Raum 2: 0', 'Raum 3: 1'],
+  created: [{ names: ['Anna', 'Tom'], email: 'a@example.org', start: d('11:00'), room: 'Raum 1', couple: true, lang: 'de' }],
+  skipped: [{ names: [], email: 'b@example.org', start: d('12:00'), room: 'Raum 2' }],
+  ignored: [{ start: d('13:00'), room: 'Raum 3', title: 'Coaching', reason: 'keine Gast-Mailadresse' }],
+  errors: [],
+}, 'Europe/Berlin');
+assert.ok(rep.includes('Echtlauf') && rep.includes('NEUE ENTWÜRFE: 1') && rep.includes('AUSGELASSEN') && rep.includes('Coaching'));
+assert.ok(ctx.buildSummary_({ dryRun: true, rooms: [], created: [], skipped: [], ignored: [], errors: ['x'] }, 'Europe/Berlin').includes('PROBELAUF'));
 
 console.log('ALLE TESTS OK');

@@ -54,7 +54,24 @@ können (wie `raum-einladung-sync`). Die Alternative als Claude-Routine steht in
   Geschlecht nicht sicher erkennen. Wenn du „Lieber/Liebe" willst, ändere es im Entwurf.
 - Todoist-Aufgabe nur bei neuen Entwürfen; ein zweiter Lauf am selben Tag erzeugt keine
   Entwürfe und damit auch keine zweite Aufgabe.
-- Fehler (Kalender/Gmail/Todoist) kommen per Mail an Jörg (`ALERT_EMAIL`).
+- Fehler (Kalender/Gmail/Todoist) kommen per Mail an Jörg (`ALERT_EMAIL`), zusätzlich nach
+  jedem Lauf ein Tagesbericht (abschaltbar mit `DAILY_SUMMARY_MAIL = false`).
+
+## Fehlersuche: „es entstehen keine Entwürfe"
+
+1. **Tagesbericht lesen:** Nach jedem Lauf (auch bei 0 Entwürfen) kommt eine Mail
+   „Feedback-Mail-Entwürfe: Tagesbericht …" an Jörg (`DAILY_SUMMARY_MAIL`). Sie zeigt
+   Modus (Echtlauf/Probelauf), Zeitfenster, Termine je Raum, neue Entwürfe,
+   „schon vorhanden" und **jeden ausgelassenen Termin mit Grund**. Gleicher Text steht im
+   Ausführungsprotokoll.
+2. **`showTriggers` ausführen:** Der Morgen-Trigger muss `createFeedbackDrafts` starten.
+   Startet er `dryRun`, entstehen nie Entwürfe (Probelauf, Bericht trägt „PROBELAUF").
+3. **Termin fehlt im Bericht?** Dann liegt er außerhalb des Fensters (Start zwischen
+   heute−5 und heute−3 Tage) oder nicht in Raum 1–3.
+4. **Termin steht unter „AUSGELASSEN – keine Gast-Mailadresse":** Die Zeile `Mail:` in der
+   Terminbeschreibung ist leer oder fehlt (z. B. von Hand angelegte Termine, Gast ohne Mail).
+   Solche Termine bekommen bewusst keinen Entwurf.
+5. **Dummy-Adressen** wie `a@a.de` werden ignoriert (Ein-Buchstaben-Name und -Domain).
 
 ## Zu prüfen beim ersten Lauf
 

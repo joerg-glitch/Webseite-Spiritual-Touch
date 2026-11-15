@@ -45,6 +45,11 @@ var DAYS_FAR = 5;  // ältester noch berücksichtigter Termin (Auffangfenster)
 
 var ALERT_EMAIL = 'joerg@spiritual-touch.de';
 
+// Tages-Bericht per Mail an ALERT_EMAIL nach JEDEM Lauf (auch bei 0 Entwürfen):
+// was geprüft wurde, was entstanden ist, was ausgelassen wurde und warum.
+// Zum Prüfen/Einlaufen auf true lassen, später auf false setzen.
+var DAILY_SUMMARY_MAIL = true;
+
 // Keine Gäste: eigene Domain und der WPForms-Platzhalter aus den Kalendereinträgen.
 var IGNORED_DOMAINS = ['spiritual-touch.de'];
 var IGNORED_ADDRESSES = ['wpforms-calender-dummy@tutamail.com'];
@@ -129,6 +134,9 @@ function decodeEntities_(s) {
 function isIgnoredAddress_(email) {
   var e = String(email).toLowerCase();
   if (IGNORED_ADDRESSES.indexOf(e) !== -1) return true;
+  // Offensichtliche Dummy-Adressen (z. B. "a@a.de", "x@x.com"): Ein-Buchstaben-
+  // Name UND Ein-Buchstaben-Domain.
+  if (/^[a-z0-9]@[a-z0-9]\.[a-z]{2,}$/.test(e)) return true;
   var domain = e.split('@')[1] || '';
   return IGNORED_DOMAINS.indexOf(domain) !== -1;
 }
@@ -259,21 +267,31 @@ function runFeedback_(isDryRun) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) { Logger.log('Anderer Lauf aktiv – übersprungen.'); return; }
   var errors = [];
+  var info = { dryRun: isDryRun, rooms: [], ignored: [], created: [], skipped: [], from: null, to: null };
   try {
     // --- Zeitfenster (Skript-Zeitzone Europe/Berlin) ---
     var today = new Date();
     var from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - DAYS_FAR);
     var to = new Date(today.getFullYear(), today.getMonth(), today.getDate() - DAYS_NEAR + 1); // exklusiv
+    info.from = from; info.to = to;
 
     // --- Termine lesen ---
     var events = [];
     ROOM_CALENDAR_IDS.forEach(function (calId, i) {
       var cal = CalendarApp.getCalendarById(calId);
       if (!cal) { errors.push(ROOM_NAMES[i] + ': Kalender nicht gefunden/kein Zugriff'); return; }
-      cal.getEvents(from, to).forEach(function (ev) {
-        if (ev.isAllDayEvent()) return;
+      var calEvents = cal.getEvents(from, to);
+      info.rooms.push(ROOM_NAMES[i] + ': ' + calEvents.length);
+      calEvents.forEach(function (ev) {
+        if (ev.isAllDayEvent()) {
+          info.ignored.push({ start: ev.getStartTime(), room: ROOM_NAMES[i], title: ev.getTitle(), reason: 'ganztägig' });
+          return;
+        }
         var guest = parseGuest_(ev.getDescription());
-        if (!guest) return; // ohne Gast-Mail: ignorieren
+        if (!guest) { // ohne Gast-Mail: ignorieren (aber im Bericht aufführen)
+          info.ignored.push({ start: ev.getStartTime(), room: ROOM_NAMES[i], title: ev.getTitle(), reason: 'keine Gast-Mailadresse' });
+          return;
+        }
         events.push({
           email: guest.email, name: guest.name, lang: guest.lang,
           title: ev.getTitle(), room: ROOM_NAMES[i],
@@ -294,6 +312,7 @@ function runFeedback_(isDryRun) {
         if (existingDraftTo === null) existingDraftTo = loadExistingDraftAddresses_();
         if (existingDraftTo.indexOf(g.email) !== -1 || hasSentFeedback_(g.email)) {
           skipped.push(g.email + ' (schon vorhanden)');
+          info.skipped.push(g);
           return;
         }
         var mail = buildMail_(g);
@@ -301,6 +320,7 @@ function runFeedback_(isDryRun) {
           Logger.log('[Probelauf] Entwurf an ' + g.email + ' | ' + mail.subject + ' | ' +
             (g.couple ? 'Paar' : 'Einzel') + ' | ' + g.lang + '\n' + toPlain_(mail.paragraphs));
           created.push({ guest: g, url: '(Probelauf)' });
+          info.created.push(g);
           return;
         }
         if (signature === null) {
@@ -315,6 +335,7 @@ function runFeedback_(isDryRun) {
           guest: g,
           url: 'https://mail.google.com/mail/u/0/#drafts?compose=' + draft.getMessageId(),
         });
+        info.created.push(g);
       } catch (e) {
         errors.push('Entwurf für ' + g.email + ': ' + e.message);
       }
@@ -325,18 +346,51 @@ function runFeedback_(isDryRun) {
       try { createTodoistTask_(created); } catch (e) { errors.push('Todoist: ' + e.message); }
     }
 
-    Logger.log('Entwürfe: ' + created.length + ' | übersprungen: ' + skipped.length +
-      ' | Fehler: ' + errors.length);
-    if (skipped.length) Logger.log('Übersprungen: ' + skipped.join(', '));
   } catch (e) {
     errors.push('Unerwarteter Fehler: ' + e.message);
   } finally {
     lock.releaseLock();
   }
+  info.errors = errors;
+  var summary = buildSummary_(info, Session.getScriptTimeZone());
+  Logger.log(summary);
   if (errors.length) {
     Logger.log('FEHLER:\n' + errors.join('\n'));
     if (!isDryRun) sendAlert_('Fehler', errors.join('\n'));
   }
+  if (DAILY_SUMMARY_MAIL) {
+    sendAlert_((isDryRun ? 'PROBELAUF – ' : '') + 'Tagesbericht: ' + info.created.length + ' neue Entwürfe', summary);
+  }
+}
+
+function fmtDate_(d, tz) { return Utilities.formatDate(d, tz, 'dd.MM. HH:mm'); }
+
+/** Tagesbericht als Text (Logik getrennt, damit ohne Google testbar: tz-Formatter über Utilities). */
+function buildSummary_(info, tz) {
+  var L = [];
+  L.push('Modus: ' + (info.dryRun ? 'PROBELAUF (es wird nichts erstellt!)' : 'Echtlauf'));
+  if (info.from) L.push('Zeitfenster: Termine vom ' + fmtDate_(info.from, tz) + ' bis vor ' + fmtDate_(info.to, tz));
+  L.push('Gelesene Termine je Kalender: ' + (info.rooms.join(' | ') || '–'));
+  L.push('');
+  L.push('NEUE ENTWÜRFE: ' + info.created.length);
+  info.created.forEach(function (g) {
+    L.push('  + ' + (g.names.join(' & ') || g.email) + ' · Termin ' + fmtDate_(g.start, tz) + ' · ' + g.room +
+      ' · ' + (g.couple ? 'Paar' : 'Einzel') + ' · ' + g.lang);
+  });
+  L.push('SCHON VORHANDEN (Entwurf oder gesendet): ' + info.skipped.length);
+  info.skipped.forEach(function (g) {
+    L.push('  = ' + (g.names.join(' & ') || g.email) + ' · Termin ' + fmtDate_(g.start, tz) + ' · ' + g.room);
+  });
+  L.push('AUSGELASSEN (keine Gast-Mailadresse / ganztägig): ' + info.ignored.length);
+  info.ignored.forEach(function (e) {
+    L.push('  - ' + fmtDate_(e.start, tz) + ' · ' + e.room + ' · ' + e.title + ' (' + e.reason + ')');
+  });
+  if (info.errors && info.errors.length) {
+    L.push('');
+    L.push('FEHLER:');
+    info.errors.forEach(function (e) { L.push('  ! ' + e); });
+  }
+  return L.join('\n');
 }
 
 // ---------- GMAIL ----------
@@ -462,4 +516,16 @@ function setupDailyTrigger() {
     if (t.getHandlerFunction() === 'createFeedbackDrafts') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('createFeedbackDrafts').timeBased().everyDays(1).atHour(8).create();
+}
+
+/**
+ * Fehlersuche: zeigt im Protokoll, welche Trigger es gibt und welche Funktion sie starten.
+ * Der Morgen-Trigger MUSS "createFeedbackDrafts" starten – "dryRun" erstellt nichts.
+ */
+function showTriggers() {
+  var list = ScriptApp.getProjectTriggers();
+  if (!list.length) Logger.log('KEIN Trigger vorhanden – setupDailyTrigger ausführen.');
+  list.forEach(function (t) {
+    Logger.log('Trigger: Funktion=' + t.getHandlerFunction() + ' | Typ=' + t.getEventType());
+  });
 }
