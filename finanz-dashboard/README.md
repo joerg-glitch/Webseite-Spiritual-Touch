@@ -40,6 +40,22 @@ Ein lokales HTML-Dashboard für deine Firmen- und Privatfinanzen: sevdesk-Anbind
 - **Analyse:** Vermögensprognose mit Zinseszins, Inflation und Zielvermögen, Kennzahlen, Vorjahresvergleich je Monat und ein Was-wäre-wenn-Rechner für die Firma.
 - **Beträge verbergen:** ein Klick blendet alle Zahlen aus, z. B. beim Bildschirm-Teilen.
 
+## Updates einspielen (deine Daten bleiben erhalten)
+
+Programm und Daten sind getrennt: `finanz-dashboard.html` und `finanz-bridge.py` sind das Programm, deine Eingaben liegen in `data.json`.
+
+1. Sicherheitshalber unter **Einstellungen → Export (JSON)** eine Sicherung ziehen.
+2. Die Bridge beenden (Terminal-Fenster schließen oder Strg+C).
+3. Nur die neue `finanz-dashboard.html` (und ggf. `finanz-bridge.py`) in den Ordner kopieren und die alte Datei überschreiben. `data.json` und `backups/` **nicht** anfassen.
+4. Neu starten. Neue Felder bekommen Standardwerte, alles Bestehende bleibt unverändert.
+
+Wichtig: Öffne das Dashboard immer über die Start-Datei bzw. `http://localhost:8765`. Ein direkter Doppelklick auf die HTML-Datei arbeitet mit einem separaten Browser-Speicher und zeigt deine Daten aus `data.json` nicht an.
+
+## Investment-Arten
+
+- **Mit Kurs** (ETF, Aktie, Fonds, Anleihe, Krypto, Edelmetall): Stück × Kurs, automatisch über das Kurs-Symbol.
+- **Mit Betrag** (P2P-Kredite, Crowdinvesting, Immobilie, Beteiligung, Altersvorsorge): eingezahlter Betrag und aktueller Wert laut Plattform oder Gutachten, dazu „Stand vom“. Bei P2P-Krediten und Crowdinvesting kommen der Zinssatz p.a. und der Betrag im Verzug oder Ausfall dazu. Das Dashboard rechnet daraus die erwarteten Zinsen pro Jahr und warnt, sobald mehr als 10 % im Verzug sind.
+
 ## Daten und Sicherheit
 
 - Deine Daten liegen in `data.json` im Ordner. Die Bridge legt zusätzlich **jeden Tag ein Backup** in `backups/` an und behält die letzten 60.

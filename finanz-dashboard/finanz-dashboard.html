@@ -185,14 +185,18 @@ function fmtShort(v){ const a = Math.abs(v); if (a >= 1e6) return (v/1e6).toLoca
 const fmtDate = s => s ? new Date(s + (s.length===10?'T12:00:00':'')).toLocaleDateString('de-DE') : '–';
 const fmtDT = s => s ? new Date(s).toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'}) : 'nie';
 const MONTHS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
-function parseNum(s){ if (typeof s === 'number') return s; s = String(s ?? '').trim().replace(/\s|€/g,''); if (!s) return 0; if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : 0; }
+function parseNum(s){ if (typeof s === 'number') return s; s = String(s ?? '').trim().replace(/\s|€/g,''); if (!s) return 0; if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,''); const n = parseFloat(s); return isFinite(n) ? n : 0; }
 const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 
 /* ------------------------------ Datenmodell ------------------------------ */
 const AREAS = {privat:'Privat', firma:'Firma'};
 const ACC_TYPES = ['Girokonto','Tagesgeld','Festgeld','Bargeld','Bausparen','Steuerrücklage','Kredit / Darlehen','Sonstiges'];
-const INV_TYPES = ['ETF','Aktie','Fonds','Anleihe','Krypto','Edelmetall','Immobilie','Beteiligung','Altersvorsorge','Sonstiges'];
+const INV_TYPES = ['ETF','Aktie','Fonds','Anleihe','Krypto','Edelmetall','P2P-Kredite','Crowdinvesting','Immobilie','Beteiligung','Altersvorsorge','Sonstiges'];
+/* Betragsbasierte Anlagen: kein Stück/Kurs, sondern „eingezahlt“ und „aktueller Wert“ (intern qty = 1) */
+const AMOUNT_TYPES = ['P2P-Kredite','Crowdinvesting','Immobilie','Beteiligung','Altersvorsorge'];
+const RATE_TYPES = ['P2P-Kredite','Crowdinvesting'];
+const isAmount = i => AMOUNT_TYPES.includes(i.type);
 const BUDGET_CATS = ['Einkommen','Wohnen','Lebensmittel','Versicherungen','Mobilität','Gesundheit','Abos & Verträge','Freizeit & Reisen','Weiterbildung','Sparen & Investieren','Steuern','Sonstiges'];
 const INTERVALS = {monatlich:1, quartalsweise:3, halbjährlich:6, jährlich:12};
 const isDebt = a => a.type === 'Kredit / Darlehen';
@@ -556,6 +560,9 @@ function alerts(T, b, bm){
   if (b) { const need = b.reserve + b.vatQ; if (need > 0 && reserveAcc < need) out.push(alertItem('warn', `Steuerrücklage: empfohlen ${eur(need)}, auf Rücklagenkonten liegen ${eur(reserveAcc)}. Lücke ${eur(need - reserveAcc)}.`)); else if (need > 0) out.push(alertItem('good', `Steuerrücklage gedeckt (${eur(reserveAcc)}).`)); }
   if (bm.spend > 0) { const months = T.privat.cash / bm.spend; const goal = DB.settings.emergencyMonths; out.push(alertItem(months >= goal ? 'good' : 'warn', `Notgroschen reicht für <b>${months.toLocaleString('de-DE', {maximumFractionDigits:1})} Monate</b> privater Ausgaben (Ziel: ${goal}).`)); }
   if (b && BRIDGE) { const avg = avgMonthlyExpenses(); if (avg > 0) { const m = T.firma.cash / avg; out.push(alertItem(m >= 3 ? 'good' : 'warn', `Firmen-Liquidität reicht für <b>${m.toLocaleString('de-DE', {maximumFractionDigits:1})} Monate</b> Ausgaben (Ø 6 Monate: ${eur(avg)}).`)); } }
+  DB.investments.filter(i => RATE_TYPES.includes(i.type) && i.delayed && invValue(i) && i.delayed / invValue(i) > 0.1).forEach(i => out.push(alertItem('warn', `<b>${esc(i.name)}</b>: ${pct(i.delayed / invValue(i))} des Werts im Verzug oder ausgefallen (${eur(i.delayed)}).`)));
+  const staleAm = DB.investments.filter(i => isAmount(i) && i.valueDate && daysBetween(i.valueDate, todayISO()) > 31);
+  if (staleAm.length) out.push(alertItem('info', `${staleAm.length} manuell bewertete Position${staleAm.length > 1 ? 'en' : ''} älter als ein Monat (${staleAm.map(i => esc(i.name)).join(', ')}). <a href="#investments">Werte aktualisieren</a>`));
   const autoInv = DB.investments.filter(i => i.auto && (i.symbol || i.cgId));
   if (autoInv.length && (!DB.lastPriceUpdate || Date.now() - new Date(DB.lastPriceUpdate) > 3 * 864e5)) out.push(alertItem('info', `Kurse sind älter als 3 Tage. ${BRIDGE ? 'Klick auf „Aktualisieren“.' : 'Starte die Bridge für automatische Kurse.'}`));
   if (!DB.sevdesk) out.push(alertItem('info', `sevdesk ist noch nicht verbunden. <a href="#einstellungen">Einrichten</a>`));
@@ -668,7 +675,8 @@ VIEWS.investments = {
       ${kpi('Depotwert', eur(val), `Einstand ${eur(cost)}`, 'c3')}
       ${kpi('Gewinn / Verlust', signEur(val - cost), cost ? signPct((val - cost) / cost) : '', 'c3')}
       ${kpi('Heute', day ? signEur(day) : '–', `Kursstand: ${fmtDT(DB.lastPriceUpdate)}`, 'c3')}
-      ${kpi('Sparpläne / Monat', eur(sum(list, i => i.savingsPlan)), `${list.filter(i => i.savingsPlan > 0).length} aktive Sparpläne`, 'c3')}
+      ${(() => { const rl = list.filter(i => RATE_TYPES.includes(i.type) && i.interestRate); const zins = sum(rl, i => invValue(i) * i.interestRate / 100);
+        return kpi('Sparpläne / Monat', eur(sum(list, i => i.savingsPlan)), `${list.filter(i => i.savingsPlan > 0).length} aktive Sparpläne${zins ? ` · erwartete Zinsen ${eur(zins)} / Jahr` : ''}`, 'c3'); })()}
       ${card('Positionen', 'Kurse automatisch über Yahoo Finance (Symbol) bzw. CoinGecko (Krypto-ID), sonst manuell', invTable(list), 'c12')}
       ${card('Aufteilung nach Anlageklasse', '', '<div id="chType"></div>', 'c6')}
       ${card('Depotentwicklung (12 Monate)', perf1y.length ? 'Heutiger Bestand zu historischen Kursen – zeigt die Kursentwicklung, nicht deine Käufe' : '', '<div id="chHist"></div>', 'c6')}
@@ -689,12 +697,15 @@ function invTable(list){
   const total = sum(list, invValue) || 1;
   const rows = list.slice().sort((a, b) => invValue(b) - invValue(a)).map(i => {
     const v = invValue(i), c = invCost(i), gv = v - c;
-    const src = i.auto && (i.symbol || i.cgId) ? `<span class="muted small">${esc(i.symbol || i.cgId)}</span>` : '<span class="muted small">manuell</span>';
+    const am = isAmount(i);
+    const src = am ? `<span class="muted small">${esc(i.platform || 'manuell')}${i.valueDate ? ' · Stand ' + fmtDate(i.valueDate) : ''}</span>${i.valueDate && daysBetween(i.valueDate, todayISO()) > 31 ? ' ' + chip('warn', 'alt') : ''}`
+      : i.auto && (i.symbol || i.cgId) ? `<span class="muted small">${esc(i.symbol || i.cgId)}</span>` : '<span class="muted small">manuell</span>';
+    const rateInfo = RATE_TYPES.includes(i.type) ? `${i.interestRate ? pct(i.interestRate / 100) + ' p.a.' : '–'}${i.delayed ? `<div class="small">${chip(i.delayed / (v || 1) > 0.1 ? 'crit' : 'warn', pct(i.delayed / (v || 1)) + ' im Verzug')}</div>` : ''}` : '';
     const hv = i.hist ? i.hist.map(x => x[1]) : null;
     const p1y = hv && hv.length > 1 ? (hv[hv.length - 1] - hv[0]) / hv[0] : NaN;
-    return `<tr><td><b>${esc(i.name)}</b><div>${src}${i.isin ? ` <span class="muted small">· ${esc(i.isin)}</span>` : ''}</div></td><td>${esc(i.type)}</td><td>${AREAS[i.area]}</td><td class="n">${NUM.format(i.qty || 0)}</td><td class="n">${eur2(i.buyPrice)}</td><td class="n">${eur2(invPrice(i))}${i.priceCur && i.priceCur !== 'EUR' ? `<div class="muted small">${NUM.format(i.priceOrig)} ${esc(i.priceCur)}</div>` : ''}</td><td class="n">${eur(v)}</td><td class="n">${signEur(gv)}<div class="small">${c ? signPct(gv / c) : ''}</div></td><td>${sparkline(hv)}<div class="small">${isFinite(p1y) ? signPct(p1y) + ' <span class="muted">1J</span>' : ''}</div></td><td class="n">${pct(v / total)}</td><td class="n"><button class="btn small ghost" data-act="editInv" data-id="${i.id}">Bearbeiten</button></td></tr>`;
+    return `<tr><td><b>${esc(i.name)}</b><div>${src}${i.isin ? ` <span class="muted small">· ${esc(i.isin)}</span>` : ''}</div></td><td>${esc(i.type)}</td><td>${AREAS[i.area]}</td><td class="n">${am ? '<span class="muted">–</span>' : NUM.format(i.qty || 0)}</td><td class="n">${am ? eur2(c) : eur2(i.buyPrice)}</td><td class="n">${am ? (rateInfo || '<span class="muted">–</span>') : eur2(invPrice(i))}${!am && i.priceCur && i.priceCur !== 'EUR' ? `<div class="muted small">${NUM.format(i.priceOrig)} ${esc(i.priceCur)}</div>` : ''}</td><td class="n">${eur(v)}</td><td class="n">${signEur(gv)}<div class="small">${c ? signPct(gv / c) : ''}</div></td><td>${sparkline(hv)}<div class="small">${isFinite(p1y) ? signPct(p1y) + ' <span class="muted">1J</span>' : ''}</div></td><td class="n">${pct(v / total)}</td><td class="n"><button class="btn small ghost" data-act="editInv" data-id="${i.id}">Bearbeiten</button></td></tr>`;
   }).join('');
-  return `<div class="tablewrap"><table><thead><tr><th>Position</th><th>Typ</th><th>Bereich</th><th class="n">Stück</th><th class="n">Einstand</th><th class="n">Kurs</th><th class="n">Wert</th><th class="n">G/V</th><th>12 Monate</th><th class="n">Anteil</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="tablewrap"><table><thead><tr><th>Position</th><th>Typ</th><th>Bereich</th><th class="n">Stück</th><th class="n">Einstand</th><th class="n">Kurs / Zins</th><th class="n">Wert</th><th class="n">G/V</th><th>12 Monate</th><th class="n">Anteil</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function portfolioHistory(list){
   const withH = list.filter(i => i.hist && i.hist.length > 1);
@@ -839,10 +850,11 @@ function openDialog(title, fields, obj, onSave, onDelete, extra){
   f.innerHTML = `<h3>${esc(title)}</h3><div class="fields">${fields.map(fd => {
     const v = obj[fd.key] ?? fd.def ?? '';
     const cls = fd.full ? 'full' : '';
-    if (fd.type === 'select') return `<label class="${cls}">${fd.label}<select name="${fd.key}">${fd.options.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
-    if (fd.type === 'checkbox') return `<label class="${cls}" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${fd.key}" ${v ? 'checked' : ''} style="width:auto">${fd.label}</label>`;
+    const g = fd.grp ? ` data-grp="${fd.grp}"` : '';
+    if (fd.type === 'select') return `<label class="${cls}"${g}>${fd.label}<select name="${fd.key}">${fd.options.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
+    if (fd.type === 'checkbox') return `<label class="${cls}"${g} style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${fd.key}" ${v ? 'checked' : ''} style="width:auto">${fd.label}</label>`;
     const val = fd.type === 'num' ? (v === '' ? '' : String(v).replace('.', ',')) : v;
-    return `<label class="${cls}">${fd.label}<input type="${fd.type === 'date' ? 'date' : 'text'}" ${fd.type === 'num' ? 'inputmode="decimal"' : ''} name="${fd.key}" value="${esc(val)}" ${fd.req ? 'required' : ''} placeholder="${esc(fd.ph || '')}">${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
+    return `<label class="${cls}"${g}>${fd.label}<input type="${fd.type === 'date' ? 'date' : 'text'}" ${fd.type === 'num' ? 'inputmode="decimal"' : ''} name="${fd.key}" value="${esc(val)}" ${fd.req ? 'required' : ''} placeholder="${esc(fd.ph || '')}">${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
   }).join('')}${extra || ''}</div>
   <div class="dlg-actions">${onDelete ? '<button type="button" class="btn danger" id="dlgDel">Löschen</button><span class="spacer" style="flex:1"></span>' : ''}<button type="button" class="btn" id="dlgCancel">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>`;
   const dlg = $('#dlg');
@@ -881,24 +893,46 @@ function budgetDialog(b){
 }
 function invDialog(inv){
   const isNew = !inv; inv = inv || {type:'ETF', area:'privat', auto:true};
+  if (isAmount(inv)) { inv.invested = inv.invested ?? (inv.qty || 0) * (inv.buyPrice || 0); inv.value = inv.value ?? (inv.qty || 0) * invPrice(inv); }
   const f = openDialog(isNew ? 'Position anlegen' : 'Position bearbeiten', [
     {key:'name', label:'Name', req:true, full:true, ph:'z. B. iShares Core MSCI World'},
     {key:'type', label:'Anlageklasse', type:'select', options:INV_TYPES},
     {key:'area', label:'Bereich', type:'select', options:Object.entries(AREAS)},
-    {key:'isin', label:'ISIN / WKN / Name zum Suchen', ph:'z. B. IE00B4L5Y983'},
-    {key:'symbol', label:'Kurs-Symbol (Yahoo)', ph:'EUNL.DE, AAPL, BTC-EUR', hint:'Leer lassen für manuelle Bewertung'},
-    {key:'qty', label:'Stück / Anteile', type:'num', req:true, def:1},
-    {key:'buyPrice', label:'Einstandskurs € je Stück', type:'num', hint:'Durchschnittlicher Kaufkurs inkl. Gebühren'},
-    {key:'price', label:'Aktueller Kurs € (manuell)', type:'num', hint:'Wird bei automatischen Kursen überschrieben'},
+    {key:'isin', label:'ISIN / WKN / Name zum Suchen', ph:'z. B. IE00B4L5Y983', grp:'unit'},
+    {key:'symbol', label:'Kurs-Symbol (Yahoo)', ph:'EUNL.DE, AAPL, BTC-EUR', hint:'Leer lassen für manuelle Bewertung', grp:'unit'},
+    {key:'qty', label:'Stück / Anteile', type:'num', def:1, grp:'unit'},
+    {key:'buyPrice', label:'Einstandskurs € je Stück', type:'num', hint:'Durchschnittlicher Kaufkurs inkl. Gebühren', grp:'unit'},
+    {key:'price', label:'Aktueller Kurs € (manuell)', type:'num', hint:'Wird bei automatischen Kursen überschrieben', grp:'unit'},
+    {key:'platform', label:'Plattform / Anbieter', ph:'z. B. Mintos, Bondora, Estateguru', grp:'amount', full:true},
+    {key:'invested', label:'Eingezahlt € (netto)', type:'num', hint:'Einzahlungen minus Auszahlungen', grp:'amount'},
+    {key:'value', label:'Aktueller Wert € (Kontostand)', type:'num', hint:'Laut Plattform inkl. Zinsen', grp:'amount'},
+    {key:'interestRate', label:'Zinssatz % p.a. (erwartet)', type:'num', hint:'Durchschnittszins laut Plattform', grp:'rate'},
+    {key:'delayed', label:'Davon im Verzug / ausgefallen €', type:'num', hint:'Rückstände und Ausfälle laut Plattform', grp:'rate'},
+    {key:'valueDate', label:'Stand vom', type:'date', def: todayISO(), grp:'amount'},
     {key:'savingsPlan', label:'Sparplan € / Monat', type:'num', def:0},
-    {key:'cgId', label:'CoinGecko-ID (optional)', ph:'z. B. bitcoin', hint:'Alternative für Coins, die Yahoo nicht kennt'},
-    {key:'auto', label:'Kurs automatisch aktualisieren', type:'checkbox', full:true, def:true},
+    {key:'cgId', label:'CoinGecko-ID (optional)', ph:'z. B. bitcoin', hint:'Alternative für Coins, die Yahoo nicht kennt', grp:'unit'},
+    {key:'auto', label:'Kurs automatisch aktualisieren', type:'checkbox', full:true, def:true, grp:'unit'},
   ], inv, v => {
-    if (v.price === 0 && inv.price == null) v.price = null; Object.assign(inv, v);
+    if (AMOUNT_TYPES.includes(v.type)) {
+      Object.assign(inv, v, {qty:1, buyPrice:v.invested, price:v.value, auto:false, symbol:'', cgId:'', hist:null, change1d:0, priceCur:'EUR'});
+    } else {
+      ['platform','invested','value','interestRate','delayed','valueDate'].forEach(k => delete v[k]);
+      if (!v.qty) v.qty = 1;
+      if (v.price === 0 && inv.price == null) v.price = null; Object.assign(inv, v);
+      ['platform','invested','value','interestRate','delayed','valueDate'].forEach(k => delete inv[k]);
+    }
     if (!inv.symbol && !inv.cgId) inv.auto = false;
     if (isNew) { inv.id = uid(); DB.investments.push(inv); if (inv.auto && BRIDGE) setTimeout(() => updatePrices([inv]), 50); }
   }, isNew ? null : () => { DB.investments = DB.investments.filter(x => x !== inv); },
   `<div class="full" style="grid-column:span 2"><button type="button" class="btn small" id="symSearch" ${BRIDGE ? '' : 'disabled title="Nur mit Bridge"'}>Symbol über ISIN/Name suchen</button></div><div class="search-results" id="symRes"></div>`);
+  const syncGrp = () => {
+    const t = f.elements.type.value, am = AMOUNT_TYPES.includes(t), rt = RATE_TYPES.includes(t);
+    $$('[data-grp]', f).forEach(l => { const g = l.dataset.grp; l.style.display = (g === 'unit' && !am) || (g === 'amount' && am) || (g === 'rate' && rt) ? '' : 'none'; });
+    $('#symSearch').parentElement.style.display = am ? 'none' : ''; $('#symRes').style.display = am ? 'none' : '';
+    f.elements.platform.closest('label').firstChild.textContent = rt ? 'Plattform / Anbieter' : 'Anbieter / Notiz';
+  };
+  f.elements.type.addEventListener('change', syncGrp); syncGrp();
+  f.elements.value.addEventListener('input', () => { f.elements.valueDate.value = todayISO(); });
   $('#symSearch').onclick = async () => {
     const q = f.elements.isin.value.trim() || f.elements.name.value.trim(); if (!q) return toast('ISIN oder Name eingeben');
     $('#symRes').innerHTML = '<span class="muted small">Suche …</span>';
@@ -1060,7 +1094,8 @@ function loadDemo(){
     {id:uid(), name:'Vanguard FTSE All-World', type:'ETF', area:'privat', isin:'IE00BK5BQT80', symbol:'VWCE.DE', qty:85, buyPrice:101.5, price:136.8, auto:true, savingsPlan:150},
     {id:uid(), name:'Bitcoin', type:'Krypto', area:'privat', symbol:'BTC-EUR', qty:0.12, buyPrice:38000, price:85000, auto:true, savingsPlan:50},
     {id:uid(), name:'Xetra-Gold', type:'Edelmetall', area:'privat', isin:'DE000A0S9GB0', symbol:'4GLD.DE', qty:40, buyPrice:61, price:88, auto:true, savingsPlan:0},
-    {id:uid(), name:'Rürup-Rente', type:'Altersvorsorge', area:'privat', qty:1, buyPrice:21000, price:23400, auto:false, savingsPlan:200},
+    {id:uid(), name:'Rürup-Rente', type:'Altersvorsorge', area:'privat', qty:1, buyPrice:21000, price:23400, invested:21000, value:23400, valueDate:todayISO(), platform:'Versicherer', auto:false, savingsPlan:200},
+    {id:uid(), name:'P2P-Kredite', type:'P2P-Kredite', area:'privat', qty:1, buyPrice:5000, price:5640, invested:5000, value:5640, interestRate:9.5, delayed:310, valueDate:isoDate(new Date(Date.now() - 12 * 864e5)), platform:'Beispiel-Plattform', auto:false, savingsPlan:50},
     {id:uid(), name:'Geldmarkt-ETF (Firma)', type:'ETF', area:'firma', isin:'LU0290358497', symbol:'XEON.DE', qty:95, buyPrice:142.1, price:148.3, auto:true, savingsPlan:0},
   ];
   DB.budget = [
