@@ -56,6 +56,20 @@ Wichtig: Öffne das Dashboard immer über die Start-Datei bzw. `http://localhost
 - **Mit Kurs** (ETF, Aktie, Fonds, Anleihe, Krypto, Edelmetall): Stück × Kurs, automatisch über das Kurs-Symbol.
 - **Mit Betrag** (P2P-Kredite, Crowdinvesting, Immobilie, Beteiligung, Altersvorsorge): eingezahlter Betrag und aktueller Wert laut Plattform oder Gutachten, dazu „Stand vom“. Bei P2P-Krediten und Crowdinvesting kommen der Zinssatz p.a. und der Betrag im Verzug oder Ausfall dazu. Das Dashboard rechnet daraus die erwarteten Zinsen pro Jahr und warnt, sobald mehr als 10 % im Verzug sind.
 
+## Einzahlungen und tatsächliche Rendite
+
+Bei betragsbasierten Anlagen (P2P-Kredite, Crowdinvesting, Immobilie, Beteiligung, Altersvorsorge) trägst du jede Einzahlung mit Datum ein, Auszahlungen mit Minus. Das Dashboard berechnet daraus die **tatsächliche Rendite p.a.** (interner Zinsfuß/XIRR). Dabei zählt, wann wie viel Geld wie lange angelegt war. Die Rendite erscheint erst ab 30 Tagen Laufzeit, vorher wäre die Hochrechnung aufs Jahr nicht aussagekräftig. Für einen korrekten Wert die Kontostände regelmäßig aktualisieren.
+
+## Regelmäßige Ausgaben (Firma und Privat)
+
+Unter **Firma → Regelmäßige Ausgaben** erfasst du Fixkosten wie Praxismiete, Praxistelefon, Versicherungen, Software, Steuerberater, Kredite und Leasing, mit Intervall, erster Fälligkeit und optionalem Enddatum. Daraus entstehen:
+- Fixkosten pro Monat und Jahr, nach Kategorie
+- die Fixkosten-Deckung (Ø Umsatz geteilt durch Fixkosten)
+- die anstehenden Zahlungen der nächsten 30 Tage und ein Hinweis auf der Übersicht für die nächsten 7 Tage
+- bei Krediten die Restschuld, die als Verbindlichkeit ins Nettovermögen eingeht. Den Kredit dann nicht zusätzlich als Konto anlegen.
+
+Diese Liste dient der Planung. Die tatsächlich gebuchten Ausgaben kommen weiterhin aus sevdesk, es wird also nichts doppelt gezählt. Im Bereich Privat funktioniert das Monatsbudget genauso.
+
 ## Daten und Sicherheit
 
 - Deine Daten liegen in `data.json` im Ordner. Die Bridge legt zusätzlich **jeden Tag ein Backup** in `backups/` an und behält die letzten 60.
