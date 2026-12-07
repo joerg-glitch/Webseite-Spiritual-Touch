@@ -217,14 +217,15 @@ function nextDue(b, from = todayISO()){
   }
   return null;
 }
-function upcoming(area, days = 30){
+function upcoming(area, days = 30, sel = 'alle'){
   const to = isoDate(new Date(Date.now() + days * 864e5));
-  return DB.budget.filter(b => (!area || bArea(b) === area) && !bEnded(b)).map(b => ({b, date: nextDue(b)})).filter(x => x.date && x.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  return DB.budget.filter(b => (!area || bArea(b) === area) && !bEnded(b) && (area !== 'firma' || inFirm(b, sel))).map(b => ({b, date: nextDue(b)})).filter(x => x.date && x.date <= to).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function defaultDB(){
   return { version:1, demo:false,
-    settings:{ theme:'auto', taxReservePct:30, kleinunternehmer:false, basis:'rechnung', sevdeskToken:'', syncYears:2, firmName:'Meine Firma', privacyDefault:false, emergencyMonths:3 },
+    settings:{ theme:'auto', taxReservePct:30, kleinunternehmer:false, basis:'rechnung', syncYears:2, privacyDefault:false, emergencyMonths:3 },
+    firms:[],
     accounts:[], investments:[], budget:[], snapshots:[], sevdesk:null, lastPriceUpdate:null };
 }
 let DB = defaultDB();
@@ -258,6 +259,10 @@ function load(data){
   const d = defaultDB();
   DB = Object.assign(d, data || {});
   DB.settings = Object.assign(defaultDB().settings, (data && data.settings) || {});
+  /* Migration: früher ein sevdesk-Konto (settings.sevdeskToken + DB.sevdesk) → jetzt Liste von Tätigkeiten */
+  if (!Array.isArray(DB.firms)) DB.firms = [];
+  if (!DB.firms.length) DB.firms.push({id:'f1', name: DB.settings.firmName || 'Meine Firma', kind:'', token: DB.settings.sevdeskToken || '', reservePct:null, sevdesk: DB.sevdesk || null});
+  delete DB.sevdesk; delete DB.settings.sevdeskToken; delete DB.settings.firmName;
   applyTheme();
 }
 
@@ -266,7 +271,7 @@ function save(immediate){
   takeSnapshot();
   clearTimeout(saveTimer);
   const run = async () => {
-    const copy = JSON.parse(JSON.stringify(DB)); delete copy.settings.sevdeskToken;
+    const copy = JSON.parse(JSON.stringify(DB)); copy.firms.forEach(f => delete f.token);
     try { localStorage.setItem(LSKEY, JSON.stringify(copy)); } catch {}
     if (BRIDGE) {
       try { await api('/api/data', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(DB)}); SAVE_STATE = 'gespeichert ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }
@@ -302,8 +307,23 @@ function invReturnPA(i){
   return {rpa: xirr(flows), days};
 }
 
-function openItems(){
-  const s = DB.sevdesk; const t = todayISO();
+/* ---------- Tätigkeiten (je ein sevdesk-Konto) ---------- */
+const FIRM_KINDS = [['','–'], ['freiberuflich','freiberuflich'], ['gewerblich','gewerblich']];
+const firmById = id => DB.firms.find(f => f.id === id);
+const firmName = id => (firmById(id) || {}).name || '';
+const multiFirm = () => DB.firms.length > 1;
+const firmPct = f => (f && f.reservePct != null && f.reservePct !== '') ? +f.reservePct : DB.settings.taxReservePct;
+const inFirm = (x, sel) => sel === 'alle' || !multiFirm() || x.firm === sel;
+/* sevdesk-Daten einer Tätigkeit oder aller zusammen ('alle') */
+function sevOf(sel = 'alle'){
+  const fs = DB.firms.filter(f => f.sevdesk && (sel === 'alle' || f.id === sel));
+  if (!fs.length) return null;
+  const tag = (arr, f) => (arr || []).map(x => ({...x, firm: f.id}));
+  return { invoices: fs.flatMap(f => tag(f.sevdesk.invoices, f)), vouchers: fs.flatMap(f => tag(f.sevdesk.vouchers, f)), bank: fs.flatMap(f => tag(f.sevdesk.bank, f)),
+    fetchedAt: fs.map(f => f.sevdesk.fetchedAt).sort()[0], firms: fs.map(f => f.id) };
+}
+function openItems(sel = 'alle'){
+  const s = sevOf(sel); const t = todayISO();
   if (!s) return {recv:[], pay:[], recvSum:0, paySum:0, overdue:[], overdueSum:0};
   const recv = s.invoices.filter(i => i.status === 200 || i.status === 750);
   const pay = s.vouchers.filter(v => v.cd === 'D' && v.status === 100);
@@ -320,7 +340,7 @@ function totals(){
     const inv = DB.investments.filter(i => i.area === area);
     T[area] = { cash, debt, invest: sum(inv, invValue), cost: sum(inv, invCost) };
   }
-  const sevBank = DB.sevdesk ? sum(DB.sevdesk.bank || [], b => b.balance) : 0;
+  const sevAll_ = sevOf('alle'); const sevBank = sevAll_ ? sum(sevAll_.bank, b => b.balance) : 0;
   const o = openItems();
   T.firma.sevBank = sevBank;
   T.firma.cash += sevBank;
@@ -339,21 +359,21 @@ function takeSnapshot(){
   if (last && last.date === d) Object.assign(last, snap); else if (T.total || DB.accounts.length || DB.investments.length) DB.snapshots.push(snap);
 }
 
-function budgetMonthly(area = 'privat'){
+function budgetMonthly(area = 'privat', sel = 'alle'){
   const m = b => (Number(b.amount) || 0) / (INTERVALS[b.interval] || 1);
-  const items = DB.budget.filter(b => bArea(b) === area && !bEnded(b));
+  const items = DB.budget.filter(b => bArea(b) === area && !bEnded(b) && (area !== 'firma' || inFirm(b, sel)));
   const inc = items.filter(b => b.kind === 'einnahme');
   const exp = items.filter(b => b.kind === 'ausgabe');
   const saving = exp.filter(b => b.category === 'Sparen & Investieren');
   const consume = exp.filter(b => b.category !== 'Sparen & Investieren');
   const income = sum(inc, m), spend = sum(consume, m), saved = sum(saving, m);
   const byCat = {}; consume.forEach(b => byCat[b.category] = (byCat[b.category] || 0) + m(b));
-  return {income, spend, saved, free: income - spend - saved, rate: income ? (income - spend) / income : NaN, byCat, m, area};
+  return {income, spend, saved, free: income - spend - saved, rate: income ? (income - spend) / income : NaN, byCat, m, area, sel};
 }
 
 /* Firmen-Kennzahlen aus sevdesk für ein Jahr */
-function bizStats(year, basis = DB.settings.basis){
-  const s = DB.sevdesk; if (!s) return null;
+function bizStats(year, basis = DB.settings.basis, sel = 'alle'){
+  const s = sevOf(sel); if (!s) return null;
   const useDate = (doc) => basis === 'zahlung' ? (doc.status === 1000 ? doc.payDate : null) : doc.date;
   const rev = Array(12).fill(0), exp = Array(12).fill(0);
   const customers = {}, cats = {};
@@ -383,21 +403,33 @@ function bizStats(year, basis = DB.settings.basis){
   const paid = s.invoices.filter(i => i.status === 1000 && i.payDate && i.date && +i.date.slice(0,4) === year);
   const dso = paid.length ? sum(paid, i => Math.max(0, daysBetween(i.date, i.payDate))) / paid.length : NaN;
   return { year, rev, exp, revenue, expenses, profit, margin: revenue ? profit / revenue : NaN,
-    vat: DB.settings.kleinunternehmer ? 0 : vatOut - vatIn, vatOut, vatIn, vatQ: DB.settings.kleinunternehmer ? 0 : Math.max(0, vatQ),
-    reserve: Math.max(0, profit) * (DB.settings.taxReservePct / 100),
+    vat: DB.settings.kleinunternehmer ? 0 : vatOut - vatIn, vatOut, vatIn, vatQ: DB.settings.kleinunternehmer ? 0 : Math.max(0, vatQ), vatQraw: vatQ,
+    reserve: Math.max(0, profit) * (firmPct(sel === 'alle' ? DB.firms[0] : firmById(sel)) / 100),
+    sel, parts: null,
     customers: Object.entries(customers).sort((a, b) => b[1] - a[1]),
     cats: Object.entries(cats).sort((a, b) => b[1] - a[1]),
     invCount, avgInvoice: invCount ? revenue / invCount : NaN, dso,
     revPrevYTD, expPrevYTD, hasPrev: !!prevLimit };
 }
-function avgMonthlyExpenses(n = 6){
-  const s = DB.sevdesk; if (!s) return 0;
+/* Gesamtsicht: Rücklage je Tätigkeit mit eigenem Satz, Verluste verrechnet (eine Einkommensteuer);
+   USt gemeinsam (ein Unternehmer = ein Unternehmen im USt-Recht) */
+function bizTotal(year, basis = DB.settings.basis, sel = 'alle'){
+  const b = bizStats(year, basis, sel); if (!b || sel !== 'alle' || !multiFirm()) return b;
+  const parts = DB.firms.filter(f => f.sevdesk).map(f => ({firm: f, b: bizStats(year, basis, f.id)}));
+  b.parts = parts;
+  b.reserve = Math.max(0, sum(parts, x => x.b.profit * firmPct(x.firm) / 100));
+  b.vatQ = DB.settings.kleinunternehmer ? 0 : Math.max(0, sum(parts, x => x.b.vatQraw));
+  return b;
+}
+const pctLabel = sel => (sel === 'alle' && multiFirm()) ? DB.firms.map(f => `${esc(f.name)} ${firmPct(f)} %`).join(', ') : `${firmPct(sel === 'alle' ? DB.firms[0] : firmById(sel))} %`;
+function avgMonthlyExpenses(n = 6, sel = 'alle'){
+  const s = sevOf(sel); if (!s) return 0;
   const now = new Date(); const from = isoDate(new Date(now.getFullYear(), now.getMonth() - n, 1)); const to = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
   return sum(s.vouchers.filter(v => v.cd === 'D' && v.status >= 100 && v.date >= from && v.date < to), v => v.gross) / n;
 }
-function sevYears(){
-  const ys = new Set([new Date().getFullYear()]);
-  if (DB.sevdesk) [...DB.sevdesk.invoices, ...DB.sevdesk.vouchers].forEach(x => x.date && ys.add(+x.date.slice(0,4)));
+function sevYears(sel = 'alle'){
+  const ys = new Set([new Date().getFullYear()]); const s = sevOf(sel);
+  if (s) [...s.invoices, ...s.vouchers].forEach(x => x.date && ys.add(+x.date.slice(0,4)));
   return [...ys].sort((a, b) => b - a);
 }
 
@@ -530,7 +562,7 @@ function applyTheme(){
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); route(); });
 
 function renderStatus(){
-  const s = DB.sevdesk;
+  const s = sevOf('alle');
   $('#status').innerHTML = (BRIDGE ? `<span title="Bridge läuft, Daten in data.json"><i class="dot" style="background:${css('--good')}"></i>Bridge</span>` : `<span title="Ohne Bridge: keine Automatik, Daten nur im Browser"><i class="dot" style="background:${css('--warn')}"></i>Offline-Modus</span>`)
     + (s ? `<span title="Letzte sevdesk-Synchronisation: ${fmtDT(s.fetchedAt)}">sevdesk ${s.fetchedAt && s.fetchedAt.slice(0, 10) === todayISO() ? new Date(s.fetchedAt).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) : fmtDate(d10(s.fetchedAt))}</span>` : '')
     + (SAVE_STATE ? `<span title="${SAVE_STATE}">${SAVE_STATE.startsWith('Speichern') ? '<b style="color:var(--crit)">⚠ nicht gespeichert</b>' : '✓'}</span>` : '');
@@ -538,6 +570,7 @@ function renderStatus(){
 
 /* ------------------------------ Router ------------------------------ */
 let currentYear = new Date().getFullYear();
+let currentFirm = 'alle';
 let invFilter = 'alle';
 const VIEWS = {};
 function route(){
@@ -563,7 +596,7 @@ VIEWS.uebersicht = {
     const ref = (days) => { const d = isoDate(new Date(Date.now() - days * 864e5)); const older = snaps.filter(s => s.date <= d); return older.length ? older[older.length - 1] : null; };
     const r30 = ref(30), r365 = ref(365);
     const delta = (r) => r ? `${signEur(T.total - r.total)} ${r.total ? signPct((T.total - r.total) / Math.abs(r.total)) : ''}` : '<span class="muted">Vergleich ab 30 Tagen Verlauf</span>';
-    const y = new Date().getFullYear(); const b = bizStats(y);
+    const y = new Date().getFullYear(); const b = bizTotal(y);
     const bm = budgetMonthly();
     return `<div class="toolbar"><h1>Guten ${new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}</h1><span class="muted">${new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}</span></div>
     <div class="grid">
@@ -573,7 +606,7 @@ VIEWS.uebersicht = {
       ${kpi(`Firmenergebnis ${y} (vor Steuern)`, b ? eur(b.profit) : '–', b ? `Umsatz ${eur(b.revenue)} · Marge ${pct(b.margin)}` : 'sevdesk noch nicht verbunden', 'c3')}
       ${kpi('Investments gesamt', eur(T.invest), `G/V ${signEur(T.invest - T.privat.cost - T.firma.cost)} · Kurse: ${fmtDT(DB.lastPriceUpdate)}`, 'c3')}
       ${kpi('Freier Cashflow privat / Monat', eur(bm.free), `Einnahmen ${eur(bm.income)} · Sparquote ${pct(bm.rate)}`, 'c3')}
-      ${kpi('Steuerrücklage empfohlen', b ? eur(b.reserve + b.vatQ) : '–', b ? `${DB.settings.taxReservePct} % vom Gewinn${DB.settings.kleinunternehmer ? '' : ` + USt lfd. Quartal ${eur(b.vatQ)}`}` : '', 'c3')}
+      ${kpi('Steuerrücklage empfohlen', b ? eur(b.reserve + b.vatQ) : '–', b ? `${pctLabel('alle')} vom Gewinn${DB.settings.kleinunternehmer ? '' : ` + USt lfd. Quartal ${eur(b.vatQ)}`}` : '', 'c3')}
       ${card('Vermögensverlauf', 'Täglicher Stand, automatisch beim Öffnen gespeichert', '<div id="chNet"></div>', 'c8')}
       ${card('Hinweise', 'Was heute Aufmerksamkeit braucht', `<div class="alerts">${alerts(T, b, bm)}</div>`, 'c4')}
       ${card('Vermögensaufteilung', 'Wo dein Geld gerade liegt', '<div id="chSplit"></div>', 'c6')}
@@ -588,14 +621,14 @@ VIEWS.uebersicht = {
       {name:'Firma', color:col(2), values: sn.map(s => s.firma)}]});
     const T = totals();
     donut($('#chSplit'), [['Liquidität privat', T.privat.cash], ['Investments privat', T.privat.invest], ['Bank Firma', T.firma.cash], ['Investments Firma', T.firma.invest], ['Offene Forderungen', T.firma.recv]], {center: EUR.format(T.privat.cash + T.privat.invest + T.firma.cash + T.firma.invest + T.firma.recv).replace(/\s?€/, ' €')});
-    const b = bizStats(new Date().getFullYear());
+    const b = bizTotal(new Date().getFullYear());
     if (b) barChart($('#chBiz'), {labels: MONTHS, series:[{name:'Umsatz', color:col(0), values:b.rev}, {name:'Ausgaben', color:col(1), values:b.exp}], height:220});
     else $('#chBiz').innerHTML = `<div class="empty">sevdesk ist noch nicht verbunden. <a href="#einstellungen">Jetzt einrichten</a></div>`;
   }
 };
 function alerts(T, b, bm){
   const out = []; const o = openItems();
-  if (o.overdue.length) out.push(alertItem('crit', `<b>${o.overdue.length} Rechnung${o.overdue.length > 1 ? 'en' : ''} überfällig</b> – zusammen ${eur(o.overdueSum)}. <a href="#firma">Ansehen</a>`));
+  if (o.overdue.length) out.push(alertItem('crit', `<b>${o.overdue.length} Rechnung${o.overdue.length > 1 ? 'en' : ''} überfällig</b> – zusammen ${eur(o.overdueSum)}${multiFirm() ? ` (${DB.firms.map(f => [f.name, o.overdue.filter(i => i.firm === f.id).length]).filter(x => x[1]).map(x => esc(x[0]) + ': ' + x[1]).join(', ')})` : ''}. <a href="#firma">Ansehen</a>`));
   if (o.pay.length) out.push(alertItem('warn', `<b>${o.pay.length} offene Belege</b> zu bezahlen (${eur(o.paySum)}).`));
   const reserveAcc = sum(DB.accounts.filter(a => a.type === 'Steuerrücklage'), a => a.balance);
   if (b) { const need = b.reserve + b.vatQ; if (need > 0 && reserveAcc < need) out.push(alertItem('warn', `Steuerrücklage: empfohlen ${eur(need)}, auf Rücklagenkonten liegen ${eur(reserveAcc)}. Lücke ${eur(need - reserveAcc)}.`)); else if (need > 0) out.push(alertItem('good', `Steuerrücklage gedeckt (${eur(reserveAcc)}).`)); }
@@ -608,7 +641,9 @@ function alerts(T, b, bm){
   if (staleAm.length) out.push(alertItem('info', `${staleAm.length} manuell bewertete Position${staleAm.length > 1 ? 'en' : ''} älter als ein Monat (${staleAm.map(i => esc(i.name)).join(', ')}). <a href="#investments">Werte aktualisieren</a>`));
   const autoInv = DB.investments.filter(i => i.auto && (i.symbol || i.cgId));
   if (autoInv.length && (!DB.lastPriceUpdate || Date.now() - new Date(DB.lastPriceUpdate) > 3 * 864e5)) out.push(alertItem('info', `Kurse sind älter als 3 Tage. ${BRIDGE ? 'Klick auf „Aktualisieren“.' : 'Starte die Bridge für automatische Kurse.'}`));
-  if (!DB.sevdesk) out.push(alertItem('info', `sevdesk ist noch nicht verbunden. <a href="#einstellungen">Einrichten</a>`));
+  const noTok = DB.firms.filter(f => !f.token && !(f === DB.firms[0] && BRIDGE_INFO.tokenFromEnv));
+  if (!DB.demo && noTok.length) out.push(alertItem('info', `sevdesk noch nicht verbunden: ${noTok.map(f => esc(f.name)).join(', ')}. <a href="#einstellungen">Einrichten</a>`));
+  if (BRIDGE && !(parseFloat(BRIDGE_INFO.version) >= 1.1)) out.push(alertItem('warn', `Bitte auch <code>finanz-bridge.py</code> aktualisieren – die alte Version kennt nur ein sevdesk-Konto.`));
   if (!BRIDGE) out.push(alertItem('warn', `Daten liegen nur im Browser. Bitte regelmäßig unter Einstellungen exportieren – oder die Bridge nutzen (speichert in data.json mit Backups).`));
   if (!out.length) out.push(alertItem('good', 'Alles im grünen Bereich.'));
   return out.join('');
@@ -617,40 +652,49 @@ function alerts(T, b, bm){
 /* ============================== FIRMA ============================== */
 VIEWS.firma = {
   html(){
-    const T = totals(); const b = bizStats(currentYear); const o = openItems();
-    const years = sevYears();
-    const tools = `<div class="toolbar"><h1>Firma${DB.settings.firmName ? ' · ' + esc(DB.settings.firmName) : ''}</h1>
+    if (currentFirm !== 'alle' && !firmById(currentFirm)) currentFirm = 'alle';
+    const sel = multiFirm() ? currentFirm : 'alle';
+    const T = totals(); const b = bizTotal(currentYear, DB.settings.basis, sel); const o = openItems(sel);
+    const years = sevYears(sel); const sev = sevOf(sel);
+    const cash = (sev ? sum(sev.bank, x => x.balance) : 0) + sum(DB.accounts.filter(a => a.area === 'firma' && !isDebt(a) && inFirm(a, sel)), a => a.balance);
+    const title = multiFirm() ? (sel === 'alle' ? 'Beruflich gesamt' : esc(firmName(sel))) : 'Firma · ' + esc(DB.firms[0].name);
+    const firmSeg = multiFirm() ? `<div class="seg" id="firmSeg"><button data-f="alle" class="${sel === 'alle' ? 'on' : ''}">Gesamt</button>${DB.firms.map(f => `<button data-f="${f.id}" class="${sel === f.id ? 'on' : ''}">${esc(f.name)}</button>`).join('')}</div>` : '';
+    const tools = `<div class="toolbar"><h1>${title}</h1>${firmSeg}
       <select id="yearSel">${years.map(y => `<option ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('')}</select>
       <div class="seg" id="basisSeg"><button data-b="rechnung" class="${DB.settings.basis === 'rechnung' ? 'on' : ''}" title="Nach Rechnungs-/Belegdatum">Rechnungsdatum</button><button data-b="zahlung" class="${DB.settings.basis === 'zahlung' ? 'on' : ''}" title="Nach Zahlungseingang/-ausgang (Zufluss-Prinzip wie EÜR)">Zahlungsdatum (EÜR)</button></div>
       <span class="spacer"></span>${BRIDGE ? '<button class="btn" data-act="sync">sevdesk synchronisieren</button>' : ''}</div>`;
-    if (!b) return tools + `<div class="grid">${card('sevdesk verbinden', '', `<p>Noch keine Buchhaltungsdaten. Hinterlege unter <a href="#einstellungen">Einstellungen</a> deinen sevdesk-API-Token (sevdesk → Einstellungen → Benutzer → API-Token) und starte das Dashboard über die Bridge.</p>`, 'c12')}${firmFixedCards(null)}${firmAccountsCard(T)}</div>`;
+    if (!b) return tools + `<div class="grid">${card('sevdesk verbinden', '', `<p>Noch keine Buchhaltungsdaten${sel !== 'alle' ? ' für ' + esc(firmName(sel)) : ''}. Hinterlege unter <a href="#einstellungen">Einstellungen</a> den sevdesk-API-Token der Tätigkeit (sevdesk → Einstellungen → Benutzer → API-Token) und starte das Dashboard über die Bridge.</p>`, 'c12')}${firmFixedCards(null, sel)}${firmAccountsCard(T, 'c12', sel)}</div>`;
     const prevDelta = b.hasPrev && b.revPrevYTD ? `ggü. Vorjahr gleicher Zeitraum: ${signPct((b.revenue - b.revPrevYTD) / b.revPrevYTD)}` : '';
     const ust = DB.settings.kleinunternehmer ? kpi('Umsatzsteuer', 'Kleinunternehmer', 'Keine USt-Zahllast (§ 19 UStG)', 'c3')
       : kpi(`USt-Zahllast ${currentYear} (geschätzt)`, eur(b.vat), `USt ${eur(b.vatOut)} − Vorsteuer ${eur(b.vatIn)} · lfd. Quartal ${eur(b.vatQ)}`, 'c3');
     return tools + `<div class="grid">
       ${kpi(`Umsatz netto ${currentYear}`, eur(b.revenue), prevDelta || `${b.invCount} Rechnungen · Ø ${eur(b.avgInvoice)}`, 'c3')}
       ${kpi(`Ausgaben netto ${currentYear}`, eur(b.expenses), b.hasPrev && b.expPrevYTD ? `ggü. Vorjahr: ${signPct((b.expenses - b.expPrevYTD) / b.expPrevYTD)}` : `Kostenquote ${pct(b.revenue ? b.expenses / b.revenue : NaN)}`, 'c3')}
-      ${kpi('Ergebnis vor Steuern', eur(b.profit), `Marge ${pct(b.margin)} · Rücklage (${DB.settings.taxReservePct} %) ${eur(b.reserve)}`, 'c3')}
+      ${kpi('Ergebnis vor Steuern', eur(b.profit), `Marge ${pct(b.margin)} · Rücklage (${pctLabel(sel)}) ${eur(b.reserve)}`, 'c3')}
       ${ust}
       ${kpi('Offene Forderungen', eur(o.recvSum), `${o.recv.length} Rechnungen${o.overdue.length ? ` · ${chip('crit', o.overdue.length + ' überfällig')}` : ''}`, 'c3')}
       ${kpi('Offene Verbindlichkeiten', eur(o.paySum), `${o.pay.length} unbezahlte Belege`, 'c3')}
-      ${kpi('Bankguthaben Firma', eur(T.firma.cash), `${(DB.sevdesk.bank || []).length} Konten aus sevdesk${DB.accounts.some(a => a.area === 'firma' && !isDebt(a)) ? ' + manuelle' : ''}`, 'c3')}
+      ${kpi('Bankguthaben', eur(cash), `${sev.bank.length} Konten aus sevdesk${DB.accounts.some(a => a.area === 'firma' && !isDebt(a) && inFirm(a, sel)) ? ' + manuelle' : ''}`, 'c3')}
       ${kpi('Ø Zahlungsdauer Kunden', isFinite(b.dso) ? Math.round(b.dso) + ' Tage' : '–', 'Rechnungsdatum bis Zahlungseingang', 'c3')}
+      ${b.parts && b.parts.length > 1 ? compareCards(b) : ''}
       ${card('Umsatz und Ausgaben je Monat', `Netto, Basis: ${DB.settings.basis === 'zahlung' ? 'Zahlungsdatum' : 'Rechnungsdatum'}`, '<div id="chMonth"></div>', 'c8')}
       ${card('Kumuliertes Ergebnis', 'Gewinn seit Jahresbeginn', '<div id="chCum"></div>', 'c4')}
       ${card('Top-Kunden', 'Nettoumsatz im Jahr', '<div id="chCust"></div>', 'c6')}
       ${card('Ausgaben nach Kategorie', 'Aus sevdesk-Buchungskonten', '<div id="chCat"></div>', 'c6')}
-      ${card('Offene Rechnungen', 'Status „offen“ oder „teilbezahlt“', openInvoicesTable(o), 'c7')}
-      ${card('Bankkonten', 'Salden heute', bankTable(), 'c5')}
-      ${firmFixedCards(b)}
-      ${firmAccountsCard(T, 'c6')}
+      ${card('Offene Rechnungen', 'Status „offen“ oder „teilbezahlt“', openInvoicesTable(o, sel), 'c7')}
+      ${card('Bankkonten', 'Salden heute', bankTable(sev, sel), 'c5')}
+      ${firmFixedCards(b, sel)}
+      ${firmAccountsCard(T, 'c6', sel)}
     </div>`;
   },
   after(){
     $('#yearSel')?.addEventListener('change', e => { currentYear = +e.target.value; route(); });
     $$('#basisSeg button').forEach(bt => bt.addEventListener('click', () => { DB.settings.basis = bt.dataset.b; save(); route(); }));
-    const fm = budgetMonthly('firma'); if ($('#chFix')) donut($('#chFix'), Object.entries(fm.byCat), {center: EUR.format(fm.spend)});
-    const b = bizStats(currentYear); if (!b) return;
+    $$('#firmSeg button').forEach(bt => bt.addEventListener('click', () => { currentFirm = bt.dataset.f; route(); }));
+    const sel = multiFirm() ? currentFirm : 'alle';
+    const fm = budgetMonthly('firma', sel); if ($('#chFix')) donut($('#chFix'), Object.entries(fm.byCat), {center: EUR.format(fm.spend)});
+    const b = bizTotal(currentYear, DB.settings.basis, sel); if (!b) return;
+    if (b.parts && b.parts.length > 1 && $('#chCmp')) barChart($('#chCmp'), {labels: MONTHS, series: b.parts.map((x, k) => ({name: x.firm.name, color: col(k === 0 ? 0 : k === 1 ? 2 : k + 2), values: x.b.rev}))});
     barChart($('#chMonth'), {labels: MONTHS, series:[{name:'Umsatz', color:col(0), values:b.rev}, {name:'Ausgaben', color:col(1), values:b.exp}], tipTitle:(l) => l + ' ' + currentYear});
     let c = 0; const cum = b.rev.map((r, i) => (c += r - b.exp[i]));
     const lastM = currentYear === new Date().getFullYear() ? new Date().getMonth() : 11;
@@ -659,27 +703,28 @@ VIEWS.firma = {
     hbars($('#chCat'), b.cats, {color: col(1), empty:'Keine Ausgaben im Jahr'});
   }
 };
-function openInvoicesTable(o){
+function openInvoicesTable(o, sel = 'alle'){
+  const showF = multiFirm() && sel === 'alle';
   if (!o.recv.length) return '<div class="empty">Keine offenen Rechnungen. Schön.</div>';
   const t = todayISO();
   const rows = o.recv.slice().sort((a, b) => (a.due || '').localeCompare(b.due || '')).map(i => {
     const od = i.due && i.due < t;
-    return `<tr><td>${esc(i.nr)}</td><td>${esc(i.customer)}</td><td>${fmtDate(i.date)}</td><td>${fmtDate(i.due)}</td><td>${od ? chip('crit', daysBetween(i.due, t) + ' Tage überfällig') : chip('open', i.status === 750 ? 'teilbezahlt' : 'offen')}</td><td class="n">${eur2(i.gross)}</td></tr>`;
+    return `<tr><td>${esc(i.nr)}${showF ? `<div class="muted small">${esc(firmName(i.firm))}</div>` : ''}</td><td>${esc(i.customer)}</td><td>${fmtDate(i.date)}</td><td>${fmtDate(i.due)}</td><td>${od ? chip('crit', daysBetween(i.due, t) + ' Tage überfällig') : chip('open', i.status === 750 ? 'teilbezahlt' : 'offen')}</td><td class="n">${eur2(i.gross)}</td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Kunde</th><th>Datum</th><th>Fällig</th><th>Status</th><th class="n">Brutto</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
-function bankTable(){
-  const bank = (DB.sevdesk && DB.sevdesk.bank) || [];
+function bankTable(sev, sel = 'alle'){
+  const bank = (sev && sev.bank) || []; const showF = multiFirm() && sel === 'alle';
   if (!bank.length) return '<div class="empty">Keine Bankkonten in sevdesk gefunden.</div>';
-  return `<table><thead><tr><th>Konto</th><th class="n">Saldo</th></tr></thead><tbody>${bank.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${eur2(b.balance)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Konto</th><th class="n">Saldo</th></tr></thead><tbody>${bank.map(b => `<tr><td>${esc(b.name)}${showF ? `<div class="muted small">${esc(firmName(b.firm))}</div>` : ''}</td><td class="n">${eur2(b.balance)}</td></tr>`).join('')}</tbody></table>`;
 }
-function firmAccountsCard(T, span = 'c12'){
-  return card('Weitere Firmenkonten & Werte', 'Manuell gepflegt (z. B. Konten außerhalb von sevdesk, Steuerrücklage, Darlehen)', accountsTable('firma'), span, `<button class="btn small" data-act="addAccount" data-area="firma">+ Konto</button>`);
+function firmAccountsCard(T, span = 'c12', sel = 'alle'){
+  return card('Weitere Firmenkonten & Werte', 'Manuell gepflegt (z. B. Konten außerhalb von sevdesk, Steuerrücklage, Darlehen)', accountsTable('firma', sel), span, `<button class="btn small" data-act="addAccount" data-area="firma">+ Konto</button>`);
 }
-function accountsTable(area){
-  const acc = DB.accounts.filter(a => a.area === area);
+function accountsTable(area, sel = 'alle'){
+  const acc = DB.accounts.filter(a => a.area === area && (area !== 'firma' || inFirm(a, sel) || (sel !== 'alle' && !a.firm)));
   if (!acc.length) return '<div class="empty">Noch keine Konten erfasst.</div>';
-  return `<div class="tablewrap"><table><thead><tr><th>Konto</th><th>Art</th><th>Stand vom</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${acc.map(a => `<tr><td>${esc(a.name)}${a.note ? `<div class="muted small">${esc(a.note)}</div>` : ''}</td><td>${esc(a.type)}</td><td>${fmtDate(a.updated)}${a.updated && daysBetween(a.updated, todayISO()) > 31 ? ' ' + chip('warn', 'alt') : ''}</td><td class="n">${isDebt(a) ? '<span class="down">−' + eur2(Math.abs(a.balance)) + '</span>' : eur2(a.balance)}</td><td class="n"><button class="btn small ghost" data-act="editAccount" data-id="${a.id}">Bearbeiten</button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tablewrap"><table><thead><tr><th>Konto</th><th>Art</th><th>Stand vom</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${acc.map(a => `<tr><td>${esc(a.name)}${a.note ? `<div class="muted small">${esc(a.note)}</div>` : ''}</td><td>${esc(a.type)}${area === 'firma' && multiFirm() ? `<div class="muted small">${a.firm ? esc(firmName(a.firm)) : 'gemeinsam'}</div>` : ''}</td><td>${fmtDate(a.updated)}${a.updated && daysBetween(a.updated, todayISO()) > 31 ? ' ' + chip('warn', 'alt') : ''}</td><td class="n">${isDebt(a) ? '<span class="down">−' + eur2(Math.abs(a.balance)) + '</span>' : eur2(a.balance)}</td><td class="n"><button class="btn small ghost" data-act="editAccount" data-id="${a.id}">Bearbeiten</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ============================== PRIVAT ============================== */
@@ -703,22 +748,30 @@ VIEWS.privat = {
 };
 function budgetTable(bm){
   const area = bm.area || 'privat';
-  const list = DB.budget.filter(b => bArea(b) === area);
+  const sel = bm.sel || 'alle'; const showF = area === 'firma' && multiFirm() && sel === 'alle';
+  const list = DB.budget.filter(b => bArea(b) === area && (area !== 'firma' || inFirm(b, sel)));
   if (!list.length) return `<div class="empty">${area === 'firma' ? 'Noch keine regelmäßigen Firmenausgaben. Leg z. B. Praxismiete, Praxistelefon, Versicherungen, Software und Kreditraten an.' : 'Noch kein Budget erfasst. Leg z. B. Gehalt/Entnahme, Miete, Versicherungen und Sparpläne an.'}</div>`;
   const rows = list.slice().sort((a, b) => (bEnded(a) - bEnded(b)) || (a.kind === b.kind ? 0 : a.kind === 'einnahme' ? -1 : 1) || bm.m(b) - bm.m(a)).map(b => {
     const nd = nextDue(b), ended = bEnded(b);
     const extra = [b.category === CREDIT_CAT && b.debt ? `Restschuld ${eur(b.debt)}` : '', b.end ? (ended ? 'beendet ' : 'bis ') + fmtDate(b.end) : '', b.note ? esc(b.note) : ''].filter(Boolean).join(' · ');
-    return `<tr style="${ended ? 'opacity:.5' : ''}"><td>${esc(b.name)}${extra ? `<div class="muted small">${extra}</div>` : ''}</td><td>${b.kind === 'einnahme' ? chip('good', 'Einnahme') : esc(b.category)}</td><td>${esc(b.interval)}</td><td>${ended ? chip('open', 'beendet') : nd ? fmtDate(nd) : '<span class="muted">–</span>'}</td><td class="n">${eur2(b.amount)}</td><td class="n ${b.kind === 'einnahme' ? 'up' : ''}">${ended ? '–' : eur2(bm.m(b))}</td><td class="n"><button class="btn small ghost" data-act="editBudget" data-id="${b.id}">Bearbeiten</button></td></tr>`;
+    return `<tr style="${ended ? 'opacity:.5' : ''}"><td>${esc(b.name)}${extra ? `<div class="muted small">${extra}</div>` : ''}</td><td>${b.kind === 'einnahme' ? chip('good', 'Einnahme') : esc(b.category)}${showF ? `<div class="muted small">${b.firm ? esc(firmName(b.firm)) : 'gemeinsam'}</div>` : ''}</td><td>${esc(b.interval)}</td><td>${ended ? chip('open', 'beendet') : nd ? fmtDate(nd) : '<span class="muted">–</span>'}</td><td class="n">${eur2(b.amount)}</td><td class="n ${b.kind === 'einnahme' ? 'up' : ''}">${ended ? '–' : eur2(bm.m(b))}</td><td class="n"><button class="btn small ghost" data-act="editBudget" data-id="${b.id}">Bearbeiten</button></td></tr>`;
   }).join('');
   return `<div class="tablewrap"><table><thead><tr><th>Posten</th><th>Kategorie</th><th>Intervall</th><th>Nächste Fälligkeit</th><th class="n">Betrag</th><th class="n">pro Monat</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
-function upcomingHTML(area, days = 30){
-  const u = upcoming(area, days);
+function upcomingHTML(area, days = 30, sel = 'alle'){
+  const u = upcoming(area, days, sel);
   if (!u.length) return `<div class="empty">Keine Zahlungen mit Fälligkeitsdatum in den nächsten ${days} Tagen. Tipp: Bei regelmäßigen Posten das Feld „Erste Fälligkeit“ ausfüllen.</div>`;
   return `<table><thead><tr><th>Fällig</th><th>Posten</th><th class="n">Betrag</th></tr></thead><tbody>${u.map(x => `<tr><td>${fmtDate(x.date)}${x.date === todayISO() ? ' ' + chip('warn', 'heute') : ''}</td><td>${esc(x.b.name)}<div class="muted small">${esc(x.b.category)}</div></td><td class="n ${x.b.kind === 'einnahme' ? 'up' : ''}">${x.b.kind === 'einnahme' ? '+' : '−'}${eur2(x.b.amount)}</td></tr>`).join('')}</tbody></table><p class="small muted" style="margin:8px 0 0">Summe Ausgaben: ${eur(sum(u.filter(x => x.b.kind === 'ausgabe'), x => x.b.amount))}</p>`;
 }
-function firmFixedCards(b){
-  const fm = budgetMonthly('firma');
+function compareCards(b){
+  const rows = b.parts.map(({firm, b: x}) => { const o = openItems(firm.id); const sv = sevOf(firm.id);
+    return `<tr><td><b>${esc(firm.name)}</b>${firm.kind ? `<div class="muted small">${esc(firm.kind)}</div>` : ''}</td><td class="n">${eur(x.revenue)}</td><td class="n">${eur(x.expenses)}</td><td class="n">${eur(x.profit)}</td><td class="n">${pct(x.margin)}</td><td class="n">${pct(b.revenue ? x.revenue / b.revenue : NaN, 0)}</td><td class="n">${eur(o.recvSum)}</td><td class="n">${eur(sum(sv.bank, k => k.balance))}</td><td class="n">${eur(Math.max(0, x.profit) * firmPct(firm) / 100)}</td></tr>`; }).join('');
+  const tot = `<tr><td><b>Gesamt</b></td><td class="n"><b>${eur(b.revenue)}</b></td><td class="n"><b>${eur(b.expenses)}</b></td><td class="n"><b>${eur(b.profit)}</b></td><td class="n">${pct(b.margin)}</td><td class="n">100 %</td><td class="n">${eur(openItems().recvSum)}</td><td class="n">${eur(sum(sevOf().bank, k => k.balance))}</td><td class="n"><b>${eur(b.reserve)}</b></td></tr>`;
+  return card(`Tätigkeiten im Vergleich ${b.year}`, 'Netto, gleiche Basis wie oben. Rücklage gesamt verrechnet Gewinne und Verluste, weil die Einkommensteuer gemeinsam berechnet wird.', `<div class="tablewrap"><table><thead><tr><th>Tätigkeit</th><th class="n">Umsatz</th><th class="n">Ausgaben</th><th class="n">Ergebnis</th><th class="n">Marge</th><th class="n">Umsatzanteil</th><th class="n">Offene Ford.</th><th class="n">Bank</th><th class="n">Rücklage</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>`, 'c7')
+    + card('Umsatz je Tätigkeit', 'Netto je Monat', '<div id="chCmp"></div>', 'c5');
+}
+function firmFixedCards(b, sel = 'alle'){
+  const fm = budgetMonthly('firma', sel);
   const monthsElapsed = b ? (b.year === new Date().getFullYear() ? Math.max(1, new Date().getMonth() + new Date().getDate() / 31) : 12) : 0;
   const avgRev = b ? b.revenue / monthsElapsed : NaN;
   const cover = fm.spend && isFinite(avgRev) ? avgRev / fm.spend : NaN;
@@ -727,10 +780,10 @@ function firmFixedCards(b){
     <div class="k"><div class="l">Fixkosten / Jahr</div><div class="v num">${EUR.format(fm.spend * 12)}</div></div>
     <div class="k"><div class="l">Ø Umsatz / Monat</div><div class="v num">${isFinite(avgRev) ? EUR.format(avgRev) : '–'}</div></div>
     <div class="k"><div class="l">Fixkosten-Deckung</div><div class="v">${isFinite(cover) ? cover.toLocaleString('de-DE', {maximumFractionDigits:1}) + '×' : '–'}</div></div>
-    <div class="k"><div class="l">Kredite: Restschuld</div><div class="v num">${EUR.format(sum(DB.budget.filter(x => bArea(x) === 'firma' && x.category === CREDIT_CAT && !bEnded(x)), x => x.debt))}</div></div></div>`;
+    <div class="k"><div class="l">Kredite: Restschuld</div><div class="v num">${EUR.format(sum(DB.budget.filter(x => bArea(x) === 'firma' && x.category === CREDIT_CAT && !bEnded(x) && inFirm(x, sel)), x => x.debt))}</div></div></div>`;
   return card('Regelmäßige Ausgaben', 'Fixkosten zur Planung (Miete, Telefon, Versicherungen, Kredite …). Die tatsächlichen Buchungen kommen weiterhin aus sevdesk.', stats + budgetTable(fm), 'c8', '<button class="btn small" data-act="addBudget" data-area="firma">+ Regelmäßige Ausgabe</button>')
     + card('Fixkosten nach Kategorie', 'Auf den Monat umgerechnet', '<div id="chFix"></div>', 'c4')
-    + card('Anstehende Zahlungen Firma', 'Nächste 30 Tage', upcomingHTML('firma'), 'c6');
+    + card('Anstehende Zahlungen', 'Nächste 30 Tage', upcomingHTML('firma', 30, sel), 'c6');
 }
 
 /* ============================== INVESTMENTS ============================== */
@@ -795,7 +848,7 @@ VIEWS.analyse = {
   html(){
     const T = totals(); const bm = budgetMonthly();
     if (!FC) FC = {start: Math.round(T.total), rate: Math.max(0, Math.round(bm.saved + Math.max(0, bm.free))), ret: 5, infl: 2, years: 20, goal: 1000000};
-    const y = new Date().getFullYear(); const b = bizStats(y), bp = bizStats(y - 1, DB.settings.basis);
+    const y = new Date().getFullYear(); const b = bizTotal(y), bp = bizTotal(y - 1);
     const top = b && b.customers.length ? b.customers[0][1] / (b.revenue || 1) : NaN;
     const liquid = T.privat.cash + T.firma.cash, invested = T.invest;
     return `<div class="toolbar"><h1>Analyse</h1></div>
@@ -839,7 +892,7 @@ VIEWS.analyse = {
       $('#fcTxt').innerHTML = `Nach ${FC.years} Jahren: <b>${eur(nom[nom.length - 1])}</b> nominal, ${eur(real[real.length - 1])} in heutiger Kaufkraft. Eingezahlt ${eur(paid)}, Zinseszins ${eur(nom[nom.length - 1] - paid)}. ${FC.goal ? (goalYear != null ? `Ziel ${eur(FC.goal)} erreicht in ca. <b>${goalYear.toLocaleString('de-DE', {maximumFractionDigits:1})} Jahren</b> (${now.getFullYear() + Math.ceil(goalYear)}).` : `Ziel ${eur(FC.goal)} wird im Zeitraum nicht erreicht.`) : ''} <span class="muted">Vereinfachte Rechnung ohne Steuern und Kosten.</span>`;
     };
     ['fcStart','fcRate','fcRet','fcInfl','fcYears','fcGoal'].forEach(id => $('#' + id).addEventListener('input', upd)); upd();
-    const y = new Date().getFullYear(); const b = bizStats(y), bp = bizStats(y - 1);
+    const y = new Date().getFullYear(); const b = bizTotal(y), bp = bizTotal(y - 1);
     if (b && bp) {
       barChart($('#chYoY'), {labels: MONTHS, series:[{name: String(y), color:col(0), values:b.rev}, {name: String(y - 1), color:col(2), values:bp.rev}], height:220});
       barChart($('#chYoYP'), {labels: MONTHS, series:[{name: String(y), color:col(0), values:b.rev.map((r, i) => r - b.exp[i])}, {name: String(y - 1), color:col(2), values:bp.rev.map((r, i) => r - bp.exp[i])}], height:220});
@@ -856,7 +909,7 @@ function scenarioHTML(b){
     <label class="small muted">Neue Fixkosten €/Monat <input class="scn" id="scF" type="text" value="0" size="6"></label></div><div id="scOut"></div>`;
 }
 function scenarioCalc(){
-  const out = $('#scOut'); if (!out) return; const b = bizStats(new Date().getFullYear()); if (!b) return;
+  const out = $('#scOut'); if (!out) return; const b = bizTotal(new Date().getFullYear()); if (!b) return;
   const now = new Date(); const factor = b.year === now.getFullYear() ? 12 / Math.max(1, now.getMonth() + now.getDate() / 31) : 1;
   const rev = b.revenue * factor, cost = b.expenses * factor;
   const r = parseNum($('#scR').value) / 100, c = parseNum($('#scC').value) / 100, p = parseNum($('#scP').value) / 100, f = parseNum($('#scF').value);
@@ -876,15 +929,15 @@ VIEWS.einstellungen = {
     return `<div class="toolbar"><h1>Einstellungen</h1></div><div class="grid">
     ${card('Verbindung', '', `<div class="settings-grid">
       <div>Modus</div><div>${BRIDGE ? `<span class="chip"><i style="background:${css('--good')}"></i>✓ Bridge aktiv</span> <span class="muted small">Daten werden in <code>data.json</code> gespeichert, tägliche Backups im Ordner <code>backups/</code>.</span>` : `<span class="chip"><i style="background:${css('--warn')}"></i>Offline</span> <span class="muted small">Starte <code>Finanz-Dashboard starten</code> (Mac: .command, Windows: .bat), dann öffnet sich das Dashboard unter <code>http://localhost:8765</code>.</span>`}</div>
-      <div>sevdesk-API-Token</div><div class="row"><input type="password" id="setToken" placeholder="${BRIDGE_INFO.tokenFromEnv ? 'aus Umgebungsvariable SEVDESK_TOKEN' : '32-stelliger Token'}" value="${esc(s.sevdeskToken)}" style="width:320px" ${BRIDGE ? '' : 'disabled'}><button class="btn" data-act="saveToken" ${BRIDGE ? '' : 'disabled'}>Speichern & testen</button></div>
-      <div></div><div class="muted small">Zu finden in sevdesk unter Einstellungen → Benutzer → dein Benutzer → API-Token. Das Dashboard liest nur (keine Buchungen, keine Änderungen). Der Token liegt nur lokal in <code>data.json</code> und wird beim Export nicht mitgenommen.</div>
+
+
       <div>Daten laden für</div><div><select id="setYears">${[1,2,3,5].map(n => `<option value="${n}" ${s.syncYears == n ? 'selected' : ''}>${n === 1 ? 'aktuelles Jahr' : 'die letzten ' + n + ' Jahre'}</option>`).join('')}</select></div>
-      <div>Letzte Synchronisation</div><div>${DB.sevdesk ? fmtDT(DB.sevdesk.fetchedAt) + ` · ${DB.sevdesk.invoices.length} Rechnungen, ${DB.sevdesk.vouchers.length} Belege, ${(DB.sevdesk.bank || []).length} Bankkonten` : 'noch nie'} ${BRIDGE ? '<button class="btn small" data-act="sync">Jetzt synchronisieren</button>' : ''}</div>
+      <div>Alle synchronisieren</div><div>${BRIDGE ? '<button class="btn small" data-act="sync">Jetzt alle sevdesk-Konten abrufen</button>' : '<span class="muted small">nur mit Bridge</span>'}</div>
     </div>`, 'c12')}
-    ${card('Firma & Steuern', '', `<div class="settings-grid">
-      <div>Firmenname</div><div><input type="text" id="setFirm" value="${esc(s.firmName)}"></div>
-      <div>Steuerrücklage</div><div class="row"><input type="number" id="setTax" min="0" max="60" value="${s.taxReservePct}" style="width:80px"> <span class="muted small">% vom Gewinn (Einkommensteuer, Soli, ggf. Gewerbesteuer; grob 25–40 %)</span></div>
-      <div>Kleinunternehmer (§ 19 UStG)</div><div><input type="checkbox" id="setKU" ${s.kleinunternehmer ? 'checked' : ''}></div>
+    ${card('Tätigkeiten & sevdesk-Konten', 'Jede Tätigkeit mit eigenem sevdesk-Konto. Der Token steht in sevdesk unter Einstellungen → Benutzer → API-Token. Das Dashboard liest nur, der Token bleibt lokal und wird nicht exportiert.', firmsSettingsHTML(), 'c12', '<button class="btn small" data-act="addFirm">+ Tätigkeit</button>')}
+    ${card('Steuern', '', `<div class="settings-grid">
+      <div>Steuerrücklage (Standard)</div><div class="row"><input type="number" id="setTax" min="0" max="60" value="${s.taxReservePct}" style="width:80px"> <span class="muted small">% vom Gewinn, je Tätigkeit überschreibbar (Einkommensteuer, Soli, ggf. Gewerbesteuer; grob 25–40 %)</span></div>
+      <div>Kleinunternehmer (§ 19 UStG)</div><div><input type="checkbox" id="setKU" ${s.kleinunternehmer ? 'checked' : ''}> <span class="muted small">gilt für alle Tätigkeiten gemeinsam – im USt-Recht zählen sie als ein Unternehmen</span></div>
       <div>Notgroschen-Ziel</div><div class="row"><input type="number" id="setEm" min="1" max="24" value="${s.emergencyMonths}" style="width:80px"> <span class="muted small">Monate private Ausgaben</span></div>
     </div><p class="muted small">Hinweis: Rücklage und USt-Zahllast sind Schätzungen zur Orientierung und ersetzen keine Steuerberatung.</p>`, 'c6')}
     ${card('Darstellung', '', `<div class="settings-grid">
@@ -903,7 +956,7 @@ VIEWS.einstellungen = {
   after(){
     const s = DB.settings;
     const bind = (id, ev, fn) => $('#' + id)?.addEventListener(ev, fn);
-    bind('setFirm', 'change', e => { s.firmName = e.target.value; save(); });
+    $$('[data-ff]').forEach(inp => inp.addEventListener('change', () => { const f = firmById(inp.dataset.id); if (!f) return; const k = inp.dataset.ff; f[k] = k === 'reservePct' ? (inp.value === '' ? null : parseNum(inp.value)) : inp.value.trim(); save(); }));
     bind('setTax', 'change', e => { s.taxReservePct = Math.max(0, Math.min(60, parseNum(e.target.value))); save(); });
     bind('setKU', 'change', e => { s.kleinunternehmer = e.target.checked; save(); });
     bind('setEm', 'change', e => { s.emergencyMonths = Math.max(1, parseNum(e.target.value)); save(); });
@@ -912,11 +965,23 @@ VIEWS.einstellungen = {
     bind('setYears', 'change', e => { s.syncYears = +e.target.value; save(); });
     bind('impFile', 'change', async e => {
       const f = e.target.files[0]; if (!f) return;
-      try { const data = JSON.parse(await f.text()); if (!data.version) throw new Error('Keine Dashboard-Datei'); const tok = DB.settings.sevdeskToken; load(data); DB.settings.sevdeskToken = tok; await save(true); toast('Import erfolgreich'); route(); }
+      try { const data = JSON.parse(await f.text()); if (!data.version) throw new Error('Keine Dashboard-Datei'); const toks = Object.fromEntries(DB.firms.map(f => [f.id, f.token])); load(data); DB.firms.forEach(f => { if (!f.token && toks[f.id]) f.token = toks[f.id]; }); await save(true); toast('Import erfolgreich'); route(); }
       catch (err) { toast('Import fehlgeschlagen: ' + err.message); }
     });
   }
 };
+
+function firmsSettingsHTML(){
+  return `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Art</th><th>sevdesk-API-Token</th><th>Rücklage %</th><th>Letzter Abruf</th><th></th></tr></thead><tbody>${DB.firms.map(f => {
+    const sv = f.sevdesk;
+    return `<tr><td><input type="text" data-ff="name" data-id="${f.id}" value="${esc(f.name)}" style="width:100%;min-width:150px"></td>
+      <td><select data-ff="kind" data-id="${f.id}">${FIRM_KINDS.map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td><input type="password" data-ff="token" data-id="${f.id}" value="${esc(f.token || '')}" placeholder="${f === DB.firms[0] && BRIDGE_INFO.tokenFromEnv ? 'aus SEVDESK_TOKEN' : '32-stelliger Token'}" style="width:230px" ${BRIDGE ? '' : 'disabled'}></td>
+      <td><input type="text" inputmode="decimal" data-ff="reservePct" data-id="${f.id}" value="${f.reservePct ?? ''}" placeholder="${DB.settings.taxReservePct}" style="width:64px"></td>
+      <td class="small">${sv ? fmtDT(sv.fetchedAt) + `<div class="muted">${sv.invoices.length} Rechn. · ${sv.vouchers.length} Belege · ${(sv.bank || []).length} Konten</div>` : '<span class="muted">noch nie</span>'}</td>
+      <td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn small" data-act="testFirm" data-id="${f.id}" ${BRIDGE ? '' : 'disabled'}>Testen & abrufen</button>${DB.firms.length > 1 ? `<button class="btn small ghost danger" data-act="delFirm" data-id="${f.id}">Entfernen</button>` : ''}</div></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
 
 /* ------------------------------ Dialoge ------------------------------ */
 function openDialog(title, fields, obj, onSave, onDelete, extra){
@@ -950,6 +1015,7 @@ function accountDialog(acc, area){
     {key:'type', label:'Art', type:'select', options:ACC_TYPES},
     {key:'area', label:'Bereich', type:'select', options:Object.entries(AREAS)},
     {key:'balance', label:'Saldo in €', type:'num', hint:'Bei Krediten die offene Restschuld als positive Zahl'},
+    ...(multiFirm() ? [{key:'firm', label:'Tätigkeit (nur Firma)', type:'select', options:[['','gemeinsam / keine'], ...DB.firms.map(f => [f.id, f.name])], def: currentFirm !== 'alle' ? currentFirm : ''}] : []),
     {key:'updated', label:'Stand vom', type:'date', def: todayISO()},
     {key:'note', label:'Notiz', full:true},
   ], acc, v => { Object.assign(acc, v); if (isNew) { acc.id = uid(); DB.accounts.push(acc); } }, isNew ? null : () => { DB.accounts = DB.accounts.filter(a => a !== acc); });
@@ -968,6 +1034,7 @@ function budgetDialog(b, area){
     {key:'start', label:'Erste Fälligkeit', type:'date', hint:'Für die Vorschau anstehender Zahlungen (optional)'},
     {key:'end', label:'Läuft bis (optional)', type:'date', hint:'z. B. Kreditende, Vertragsende'},
     {key:'debt', label:'Restschuld € (heute)', type:'num', grp:'credit', hint:'Zählt als Verbindlichkeit im Nettovermögen. Kredit dann nicht zusätzlich als Konto anlegen.'},
+    ...(firm && multiFirm() ? [{key:'firm', label:'Tätigkeit', type:'select', options:[['','gemeinsam / keine'], ...DB.firms.map(x => [x.id, x.name])], def: currentFirm !== 'alle' ? currentFirm : ''}] : []),
     {key:'note', label:'Notiz', full:true, ph:'z. B. Vertragsnummer, Kündigungsfrist'},
   ], b, v => {
     Object.assign(b, v); b.area = area;
@@ -1070,11 +1137,11 @@ async function updatePrices(only){
   route();
 }
 
-async function sevAll(path, params){
+async function sevAll(path, params, hdr = {}){
   const out = []; const limit = 500;
   for (let offset = 0; offset < 50000; offset += limit) {
     const qs = new URLSearchParams({...params, limit, offset});
-    const j = await api(`/api/sevdesk/${path}?${qs}`);
+    const j = await api(`/api/sevdesk/${path}?${qs}`, {headers: hdr});
     const objs = Array.isArray(j.objects) ? j.objects : [];
     out.push(...objs); if (objs.length < limit) break;
   }
@@ -1083,43 +1150,51 @@ async function sevAll(path, params){
 const d10 = s => s ? String(s).slice(0, 10) : null;
 const contactName = c => c ? (c.name || [c.surename, c.familyname].filter(Boolean).join(' ') || ('Kontakt ' + (c.id || ''))) : '';
 let syncing = false;
-async function sevSync(){
+const firmCanSync = f => !!f.token || (f === DB.firms[0] && BRIDGE_INFO.tokenFromEnv);
+async function sevSync(onlyId){
   if (!BRIDGE) return toast('sevdesk braucht die gestartete Bridge.');
-  if (syncing) return; syncing = true; toast('sevdesk wird synchronisiert …', 60000);
+  if (syncing) return; syncing = true;
+  const list = DB.firms.filter(f => (!onlyId || f.id === onlyId) && firmCanSync(f));
+  if (!list.length) { syncing = false; return toast('Kein sevdesk-Token hinterlegt (Einstellungen → Tätigkeiten).'); }
+  const msgs = [];
+  for (const firm of list) {
+  toast(`sevdesk wird abgerufen: ${firm.name} …`, 60000);
+  const hdr = firm.token ? {'X-Sevdesk-Token': firm.token} : {};
   try {
     const y0 = new Date().getFullYear() - (DB.settings.syncYears - 1);
     const startTs = Math.floor(new Date(y0, 0, 1).getTime() / 1000);
-    const rawInv = await sevAll('Invoice', {embed:'contact', startDate:startTs});
-    const rawVou = await sevAll('Voucher', {embed:'supplier', startDate:startTs});
+    const rawInv = await sevAll('Invoice', {embed:'contact', startDate:startTs}, hdr);
+    const rawVou = await sevAll('Voucher', {embed:'supplier', startDate:startTs}, hdr);
     const from = y0 + '-01-01';
     const invoices = rawInv.map(i => { const date = d10(i.invoiceDate); const ttp = parseInt(i.timeToPay) || 14; const due = date ? isoDate(new Date(new Date(date + 'T12:00').getTime() + ttp * 864e5)) : null;
       return {id:i.id, nr:i.invoiceNumber || '', date, due, status: +i.status, net: +i.sumNet || 0, gross: +i.sumGross || 0, tax: +i.sumTax || 0, payDate: d10(i.payDate), customer: contactName(i.contact) || i.addressName || '', type: i.invoiceType}; })
       .filter(i => i.date && i.date >= from);
     let cats = {};
     try {
-      const pos = await sevAll('VoucherPos', {embed:'accountDatev,accountingType'});
+      const pos = await sevAll('VoucherPos', {embed:'accountDatev,accountingType'}, hdr);
       pos.forEach(p => { const vid = p.voucher && p.voucher.id; if (!vid) return; const name = (p.accountDatev && p.accountDatev.name) || (p.accountingType && p.accountingType.name); if (!name) return; const amt = Math.abs(+p.sumNet || 0); if (!cats[vid] || amt > cats[vid].amt) cats[vid] = {name, amt}; });
     } catch (e) { console.warn('VoucherPos', e); }
     const vouchers = rawVou.map(v => ({id:v.id, date: d10(v.voucherDate), status: +v.status, net: +v.sumNet || 0, gross: +v.sumGross || 0, tax: +v.sumTax || 0, cd: v.creditDebit, payDate: d10(v.payDate), supplier: contactName(v.supplier) || v.supplierName || '', category: cats[v.id] ? cats[v.id].name : '', desc: v.description || ''}))
       .filter(v => v.date && v.date >= from);
     let bank = [];
     try {
-      const accs = await sevAll('CheckAccount', {});
+      const accs = await sevAll('CheckAccount', {}, hdr);
       for (const a of accs.filter(a => String(a.status) !== '0')) {
-        let bal = 0; try { const r = await api(`/api/sevdesk/CheckAccount/${a.id}/getBalanceAtDate?date=${todayISO()}`); bal = parseFloat(r.objects) || 0; } catch {}
+        let bal = 0; try { const r = await api(`/api/sevdesk/CheckAccount/${a.id}/getBalanceAtDate?date=${todayISO()}`, {headers: hdr}); bal = parseFloat(r.objects) || 0; } catch {}
         bank.push({id:a.id, name:a.name || 'Konto', balance:bal});
       }
     } catch (e) { console.warn('CheckAccount', e); }
-    DB.sevdesk = {fetchedAt: new Date().toISOString(), invoices, vouchers, bank};
+    firm.sevdesk = {fetchedAt: new Date().toISOString(), invoices, vouchers, bank};
     if (DB.demo) DB.demo = false;
-    await save(true);
-    toast(`sevdesk: ${invoices.length} Rechnungen, ${vouchers.length} Belege, ${bank.length} Konten geladen`);
-  } catch (e) { toast('sevdesk-Fehler: ' + e.message, 6000); }
-  finally { syncing = false; route(); }
+    msgs.push(`${firm.name}: ${invoices.length} Rechnungen, ${vouchers.length} Belege`);
+  } catch (e) { msgs.push(`${firm.name}: Fehler – ${e.message}`); }
+  }
+  await save(true); syncing = false;
+  toast('sevdesk · ' + msgs.join(' · '), 7000); route();
 }
 async function autoRefresh(){
   const stale = (iso, h) => !iso || (Date.now() - new Date(iso)) > h * 36e5;
-  if (BRIDGE_INFO.sevdeskToken && !DB.demo && stale(DB.sevdesk && DB.sevdesk.fetchedAt, 4)) await sevSync();
+  if (!DB.demo && DB.firms.some(f => firmCanSync(f) && stale(f.sevdesk && f.sevdesk.fetchedAt, 4))) await sevSync();
   if (DB.investments.some(i => i.auto) && stale(DB.lastPriceUpdate, 2)) await updatePrices();
   save();
 }
@@ -1136,29 +1211,31 @@ document.addEventListener('click', async e => {
   if (a === 'editInv') invDialog(DB.investments.find(x => x.id === id));
   if (a === 'prices') updatePrices();
   if (a === 'sync') sevSync();
-  if (a === 'saveToken') {
-    DB.settings.sevdeskToken = $('#setToken').value.trim(); await save(true);
-    try { BRIDGE_INFO = await api('/api/ping'); await api('/api/sevdesk/CheckAccount?limit=1'); toast('Token funktioniert – lade Daten …'); sevSync(); }
-    catch (err) { toast('Token-Test fehlgeschlagen: ' + err.message, 6000); }
+  if (a === 'testFirm') {
+    const f = firmById(id); const inp = $(`[data-ff="token"][data-id="${id}"]`); if (inp) f.token = inp.value.trim(); await save(true);
+    try { BRIDGE_INFO = await api('/api/ping'); await api('/api/sevdesk/CheckAccount?limit=1', {headers: f.token ? {'X-Sevdesk-Token': f.token} : {}}); toast(`${f.name}: Token funktioniert – lade Daten …`); sevSync(f.id); }
+    catch (err) { toast(`${f.name}: Token-Test fehlgeschlagen – ${err.message}`, 6000); }
   }
-  if (a === 'export') download(`finanz-dashboard-${todayISO()}.json`, JSON.stringify({...DB, settings:{...DB.settings, sevdeskToken:''}}, null, 1), 'application/json');
+  if (a === 'addFirm') { DB.firms.push({id: 'f' + uid(), name: 'Tätigkeit ' + (DB.firms.length + 1), kind:'', token:'', reservePct:null, sevdesk:null}); await save(true); route(); }
+  if (a === 'delFirm') { const f = firmById(id); if (confirm(`„${f.name}“ entfernen? Die abgerufenen sevdesk-Daten dieser Tätigkeit werden aus dem Dashboard gelöscht (in sevdesk bleibt alles).`)) { DB.firms = DB.firms.filter(x => x !== f); [...DB.accounts, ...DB.budget].forEach(x => { if (x.firm === f.id) delete x.firm; }); if (currentFirm === f.id) currentFirm = 'alle'; await save(true); route(); } }
+  if (a === 'export') download(`finanz-dashboard-${todayISO()}.json`, JSON.stringify({...DB, firms: DB.firms.map(f => ({...f, token:''}))}, null, 1), 'application/json');
   if (a === 'exportCsv') {
     const rows = [['Name','Typ','Bereich','ISIN','Symbol','Stück','Einstand €','Kurs €','Wert €','G/V €']].concat(DB.investments.map(i => [i.name, i.type, AREAS[i.area], i.isin || '', i.symbol || '', i.qty, i.buyPrice || 0, invPrice(i), invValue(i).toFixed(2), (invValue(i) - invCost(i)).toFixed(2)]));
     download(`investments-${todayISO()}.csv`, '﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""').replace(/^(\d+)\.(\d+)$/, '$1,$2')}"`).join(';')).join('\n'), 'text/csv');
   }
-  if (a === 'demo') { if (DB.accounts.length || DB.investments.length || DB.sevdesk) { if (!confirm('Vorhandene Daten werden durch Demo-Daten ersetzt. Vorher exportieren? (Abbrechen = nicht ersetzen)')) return; } loadDemo(); }
+  if (a === 'demo') { if (DB.accounts.length || DB.investments.length || DB.firms.some(f => f.sevdesk)) { if (!confirm('Vorhandene Daten werden durch Demo-Daten ersetzt. Vorher exportieren? (Abbrechen = nicht ersetzen)')) return; } loadDemo(); }
   if (a === 'clearDemo' || a === 'wipe') {
     if (a === 'wipe' && !confirm('Wirklich ALLE Daten löschen? (Backups der Bridge bleiben erhalten)')) return;
-    const keep = DB.settings; DB = defaultDB(); DB.settings = {...keep}; await save(true); route(); toast('Daten gelöscht');
+    const keep = DB.settings, firms = DB.firms.map(f => ({...f, sevdesk:null})); DB = defaultDB(); DB.settings = {...keep}; DB.firms = firms; await save(true); route(); toast('Daten gelöscht');
   }
 });
-$('#btnRefresh').addEventListener('click', async () => { if (!BRIDGE) return toast('Aktualisieren braucht die gestartete Bridge (siehe README).'); if (BRIDGE_INFO.sevdeskToken && !DB.demo) await sevSync(); await updatePrices(); });
+$('#btnRefresh').addEventListener('click', async () => { if (!BRIDGE) return toast('Aktualisieren braucht die gestartete Bridge (siehe README).'); if (!DB.demo && DB.firms.some(firmCanSync)) await sevSync(); await updatePrices(); });
 $('#btnPrivacy').addEventListener('click', () => { document.body.classList.toggle('privacy'); $('#btnPrivacy').textContent = document.body.classList.contains('privacy') ? 'Zeigen' : 'Verbergen'; });
 function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 
 /* ------------------------------ Demo-Daten ------------------------------ */
 function loadDemo(){
-  const keep = DB.settings; DB = defaultDB(); DB.settings = {...keep}; DB.demo = true;
+  const keep = DB.settings, keepFirms = DB.firms; DB = defaultDB(); DB.settings = {...keep}; DB.demo = true;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const now = new Date(), y = now.getFullYear();
   const customers = ['Praxis Lindenhof','Studio Morgenrot','M. Beispiel','Kunde Nord GmbH','A. Muster','Verein Lichtblick','J. Sommer','Team Harmonie'];
@@ -1176,7 +1253,23 @@ function loadDemo(){
     const costs = [['Raummiete', 1450, 'Miete und Pacht'], ['Software & Abos', 120 + rnd() * 80, 'EDV-Kosten'], ['Werbung', 150 + rnd() * 500, 'Werbekosten'], ['Fortbildung', rnd() < .3 ? 400 + rnd() * 900 : 0, 'Fortbildungskosten'], ['Material', 80 + rnd() * 220, 'Bürobedarf'], ['Versicherung', m % 12 === 0 ? 900 : 0, 'Versicherungen'], ['Telefon & Internet', 65, 'Telefon'], ['Reisekosten', rnd() < .4 ? 120 + rnd() * 300 : 0, 'Reisekosten']];
     costs.forEach(([desc, amt, cat]) => { if (!amt) return; const date = isoDate(new Date(d0.getFullYear(), d0.getMonth(), 3 + Math.floor(rnd() * 20))); if (date > todayISO()) return; const net = Math.round(amt); const recent = daysBetween(date, todayISO()) < 12; vouchers.push({id: 'v' + vouchers.length, date, status: recent && rnd() < .5 ? 100 : 1000, net, gross: Math.round(net * 1.19 * 100) / 100, tax: Math.round(net * .19 * 100) / 100, cd:'D', payDate: recent ? null : date, supplier: desc, category: cat, desc}); });
   }
-  DB.sevdesk = {fetchedAt: new Date().toISOString(), invoices, vouchers, bank:[{id:1, name:'Geschäftskonto', balance:18420.55}, {id:2, name:'PayPal', balance:1260.10}]};
+  const tokOf = i => (keepFirms[i] && keepFirms[i].token) || '';
+  DB.firms = [{id:'f1', name:'Praxis', kind:'freiberuflich', token: tokOf(0), reservePct:null, sevdesk:{fetchedAt: new Date().toISOString(), invoices, vouchers, bank:[{id:1, name:'Praxiskonto', balance:18420.55}, {id:2, name:'PayPal', balance:1260.10}]}}];
+  /* zweite Tätigkeit (gewerblich): Seminare & Shop */
+  const inv2 = [], vou2 = []; let nr2 = 1;
+  for (let m = 0; m < 24; m++) {
+    const d0 = new Date(y - 1, m, 1); if (d0 > now) break;
+    for (let k = 0; k < 3 + Math.floor(rnd() * 4); k++) {
+      const date = isoDate(new Date(d0.getFullYear(), d0.getMonth(), 1 + Math.floor(rnd() * 27))); if (date > todayISO()) continue;
+      const net = Math.round(150 + rnd() * 900); const paid = daysBetween(date, todayISO()) > 20;
+      inv2.push({id:'g' + nr2, nr:'S-' + String(nr2++).padStart(4, '0'), date, due: isoDate(new Date(new Date(date).getTime() + 14 * 864e5)), status: paid ? 1000 : 200, net, gross: Math.round(net * 119) / 100, tax: Math.round(net * 19) / 100, payDate: paid ? isoDate(new Date(new Date(date).getTime() + 7 * 864e5)) : null, customer: ['Seminar Achtsamkeit','Online-Shop','Workshop Atem','Retreat Herbst'][Math.floor(rnd() * 4)], type:'RE'});
+    }
+    [['Seminarraum', 380, 'Raumkosten'], ['Wareneinkauf Shop', 120 + rnd() * 300, 'Wareneingang'], ['Shop-Software', 39, 'EDV-Kosten'], ['Werbung Seminare', rnd() < .5 ? 150 + rnd() * 250 : 0, 'Werbekosten']].forEach(([desc, amt, cat]) => {
+      if (!amt) return; const date = isoDate(new Date(d0.getFullYear(), d0.getMonth(), 2 + Math.floor(rnd() * 20))); if (date > todayISO()) return; const net = Math.round(amt);
+      vou2.push({id:'w' + vou2.length, date, status:1000, net, gross: Math.round(net * 119) / 100, tax: Math.round(net * 19) / 100, cd:'D', payDate: date, supplier: desc, category: cat, desc});
+    });
+  }
+  DB.firms.push({id:'f2', name:'Seminare & Shop', kind:'gewerblich', token: tokOf(1), reservePct:35, sevdesk:{fetchedAt: new Date().toISOString(), invoices: inv2, vouchers: vou2, bank:[{id:3, name:'Geschäftskonto Shop', balance:6240.80}]}});
   DB.accounts = [
     {id:uid(), area:'privat', name:'Girokonto', type:'Girokonto', balance:4280, updated:todayISO()},
     {id:uid(), area:'privat', name:'Tagesgeld', type:'Tagesgeld', balance:15500, updated:todayISO()},
@@ -1205,13 +1298,14 @@ function loadDemo(){
     {id:uid(), name:'Urlaub', kind:'ausgabe', category:'Freizeit & Reisen', amount:3000, interval:'jährlich'},
     {id:uid(), name:'Freizeit & Essen gehen', kind:'ausgabe', category:'Freizeit & Reisen', amount:250, interval:'monatlich'},
     {id:uid(), name:'ETF-Sparpläne', kind:'ausgabe', category:'Sparen & Investieren', amount:600, interval:'monatlich'},
-    {id:uid(), area:'firma', name:'Praxismiete', kind:'ausgabe', category:'Miete & Raumkosten', amount:1450, interval:'monatlich', start:'2024-01-03'},
-    {id:uid(), area:'firma', name:'Praxistelefon & Internet', kind:'ausgabe', category:'Telefon & Internet', amount:65, interval:'monatlich', start:'2024-01-15'},
-    {id:uid(), area:'firma', name:'Betriebshaftpflicht', kind:'ausgabe', category:'Versicherungen', amount:540, interval:'jährlich', start:'2025-01-02'},
-    {id:uid(), area:'firma', name:'Buchungssoftware & Website', kind:'ausgabe', category:'Software & Abos', amount:89, interval:'monatlich', start:'2024-02-10'},
+    {id:uid(), area:'firma', firm:'f1', name:'Praxismiete', kind:'ausgabe', category:'Miete & Raumkosten', amount:1450, interval:'monatlich', start:'2024-01-03'},
+    {id:uid(), area:'firma', firm:'f1', name:'Praxistelefon & Internet', kind:'ausgabe', category:'Telefon & Internet', amount:65, interval:'monatlich', start:'2024-01-15'},
+    {id:uid(), area:'firma', firm:'f1', name:'Betriebshaftpflicht', kind:'ausgabe', category:'Versicherungen', amount:540, interval:'jährlich', start:'2025-01-02'},
+    {id:uid(), area:'firma', firm:'f1', name:'Buchungssoftware & Website', kind:'ausgabe', category:'Software & Abos', amount:89, interval:'monatlich', start:'2024-02-10'},
+    {id:uid(), area:'firma', firm:'f2', name:'Shop-Software & Zahlungsanbieter', kind:'ausgabe', category:'Software & Abos', amount:59, interval:'monatlich', start:'2025-03-05'},
     {id:uid(), area:'firma', name:'Steuerberater', kind:'ausgabe', category:'Beratung & Buchhaltung', amount:450, interval:'quartalsweise', start:'2025-01-20'},
-    {id:uid(), area:'firma', name:'Praxis-Einrichtungskredit', kind:'ausgabe', category:'Kredite & Leasing', amount:310, interval:'monatlich', start:'2024-04-30', end:'2028-03-31', debt:7900},
-    {id:uid(), area:'firma', name:'Untervermietung Raum', kind:'einnahme', category:'Einnahmen', amount:300, interval:'monatlich', start:'2025-06-01'},
+    {id:uid(), area:'firma', firm:'f1', name:'Praxis-Einrichtungskredit', kind:'ausgabe', category:'Kredite & Leasing', amount:310, interval:'monatlich', start:'2024-04-30', end:'2028-03-31', debt:7900},
+    {id:uid(), area:'firma', firm:'f1', name:'Untervermietung Raum', kind:'einnahme', category:'Einnahmen', amount:300, interval:'monatlich', start:'2025-06-01'},
   ];
   const T = totals(); DB.snapshots = [];
   for (let d = 180; d >= 1; d--) { const f = 1 - d * 0.00065 + Math.sin(d / 9) * 0.012; DB.snapshots.push({date: isoDate(new Date(Date.now() - d * 864e5)), privat: Math.round(T.privat.net * (f - 0.01)), firma: Math.round(T.firma.net * (f + 0.004 * Math.cos(d / 5))), invest: Math.round(T.invest * f), total: 0}); }

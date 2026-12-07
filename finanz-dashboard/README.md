@@ -70,10 +70,26 @@ Unter **Firma → Regelmäßige Ausgaben** erfasst du Fixkosten wie Praxismiete,
 
 Diese Liste dient der Planung. Die tatsächlich gebuchten Ausgaben kommen weiterhin aus sevdesk, es wird also nichts doppelt gezählt. Im Bereich Privat funktioniert das Monatsbudget genauso.
 
+## Mehrere Tätigkeiten (z. B. freiberuflich + gewerblich)
+
+Unter **Einstellungen → Tätigkeiten & sevdesk-Konten** legst du jede Tätigkeit mit eigenem sevdesk-Token an, dazu Art (freiberuflich/gewerblich) und optional einen eigenen Rücklage-Satz. Für die gewerbliche Tätigkeit kann der Satz z. B. wegen der Gewerbesteuer höher liegen. Mit **Testen & abrufen** prüfst du den Token und lädst die Daten.
+
+Auf der Seite **Firma** schaltest du zwischen **Gesamt** und den einzelnen Tätigkeiten um:
+- **Gesamt:** alle Kennzahlen zusammengerechnet, dazu ein Vergleich der Tätigkeiten (Umsatz, Ausgaben, Ergebnis, Marge, Umsatzanteil, offene Forderungen, Bank, Rücklage) und der Umsatz je Tätigkeit im Monatsverlauf. Offene Rechnungen und Bankkonten zeigen, zu welcher Tätigkeit sie gehören.
+- **Einzelne Tätigkeit:** nur deren Zahlen, Fixkosten und Konten.
+
+Regelmäßige Ausgaben und manuelle Firmenkonten ordnest du einer Tätigkeit zu oder lässt sie „gemeinsam“, z. B. den Steuerberater oder das Rücklagenkonto.
+
+Steuerlich rechnet das Dashboard so:
+- **Steuerrücklage gesamt:** Gewinne und Verluste der Tätigkeiten werden verrechnet, weil die Einkommensteuer gemeinsam berechnet wird. Jede Tätigkeit nutzt dabei ihren eigenen Satz.
+- **Umsatzsteuer und Kleinunternehmer-Regel:** Diese Einstellung gilt für alle Tätigkeiten zusammen. Im Umsatzsteuerrecht bilden alle Tätigkeiten eines Unternehmers ein Unternehmen.
+
+**Update:** Für mehrere Konten brauchst du die neue `finanz-bridge.py` (Version 1.1), also beide Dateien ersetzen. Ein vorhandenes einzelnes sevdesk-Konto wird automatisch zur ersten Tätigkeit, Token und Daten bleiben erhalten.
+
 ## Daten und Sicherheit
 
 - Deine Daten liegen in `data.json` im Ordner. Die Bridge legt zusätzlich **jeden Tag ein Backup** in `backups/` an und behält die letzten 60.
-- Der sevdesk-Token liegt nur lokal in `data.json`. Der JSON-Export lässt ihn weg. Alternativ setzt du ihn als Umgebungsvariable `SEVDESK_TOKEN`.
+- Die sevdesk-Tokens liegen nur lokal in `data.json`. Der JSON-Export lässt sie weg. Alternativ setzt du den Token der ersten Tätigkeit als Umgebungsvariable `SEVDESK_TOKEN`.
 - Die Bridge lauscht nur auf `127.0.0.1` und lehnt Anfragen fremder Webseiten ab. sevdesk wird **ausschließlich lesend** angesprochen.
 - `data.json` und `backups/` stehen in `.gitignore` und landen nie im Repository.
 - **Ohne Bridge** (Doppelklick auf die HTML-Datei) funktioniert alles Manuelle, gespeichert wird dann aber nur im Browser. In diesem Fall regelmäßig unter Einstellungen exportieren.

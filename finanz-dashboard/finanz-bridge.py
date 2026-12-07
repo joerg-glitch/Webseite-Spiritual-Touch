@@ -12,6 +12,7 @@ Sicherheit:
   * lauscht nur auf 127.0.0.1 – von aussen nicht erreichbar
   * akzeptiert nur Anfragen, deren Host/Origin localhost ist (Schutz gegen fremde Webseiten)
   * sevdesk wird ausschliesslich lesend (GET) angesprochen – das Dashboard kann nichts buchen oder loeschen
+  * mehrere sevdesk-Konten (Taetigkeiten): das Dashboard schickt den jeweiligen Token im Header X-Sevdesk-Token
 
 Start:  python3 finanz-bridge.py        (Optionen: --port 8765  --no-browser)
 Token:  im Dashboard unter Einstellungen eintragen ODER Umgebungsvariable SEVDESK_TOKEN setzen.
@@ -31,7 +32,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0"
+VERSION = "1.1"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HTML_FILE = os.path.join(BASE_DIR, "finanz-dashboard.html")
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
@@ -67,12 +68,20 @@ def save_data(obj):
                 pass
 
 
-def sevdesk_token():
+def sevdesk_token(header_token=""):
+    """Token-Reihenfolge: Header des Dashboards (je Taetigkeit) > Umgebungsvariable > erste Taetigkeit in data.json."""
+    tok = (header_token or "").strip()
+    if tok:
+        return tok
     tok = os.environ.get("SEVDESK_TOKEN", "").strip()
     if tok:
         return tok
     try:
-        return (load_data().get("settings") or {}).get("sevdeskToken", "").strip()
+        data = load_data()
+        firms = data.get("firms") or []
+        if firms and firms[0].get("token"):
+            return firms[0]["token"].strip()
+        return (data.get("settings") or {}).get("sevdeskToken", "").strip()
     except Exception:
         return ""
 
@@ -201,7 +210,9 @@ class Handler(BaseHTTPRequestHandler):
     def sevdesk_proxy(self, path, query):
         if not re.fullmatch(r"[A-Za-z0-9/_\-]{1,120}", path):
             return self.send_json(400, {"error": "Ungueltiger Pfad"})
-        tok = sevdesk_token()
+        tok = sevdesk_token(self.headers.get("X-Sevdesk-Token", ""))
+        if not re.fullmatch(r"[A-Za-z0-9]{0,128}", tok or ""):
+            return self.send_json(400, {"error": "Ungueltiger Token"})
         if not tok:
             return self.send_json(401, {"error": "Kein sevdesk-API-Token hinterlegt (Einstellungen)."})
         url = SEVDESK_BASE + path + ("?" + query if query else "")
