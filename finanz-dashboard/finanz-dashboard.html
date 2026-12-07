@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanz-Dashboard</title>
+<style>
+:root{
+  color-scheme: light;
+  --plane:#f6f6f4; --surface:#ffffff; --surface-2:#f1f1ef;
+  --ink:#191919; --ink-2:#666666; --ink-3:#8a8a8a;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --up:#006c10; --down:#c22f30;
+  --accent:#257de0;
+  --radius:14px;
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0b0b0b; --surface:#191919; --surface-2:#222222;
+  --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+  --up:#53c556; --down:#f07a7a; --accent:#338ced;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:20;background:var(--plane);border-bottom:1px solid var(--border)}
+.bar{max-width:1320px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:650;font-size:16px;letter-spacing:-.01em;margin-right:6px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{padding:7px 12px;border-radius:9px;text-decoration:none;color:var(--ink-2);font-weight:500}
+nav a:hover{background:var(--surface-2);color:var(--ink)}
+nav a.active{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--border)}
+.spacer{flex:1}
+.status{display:flex;gap:10px;align-items:center;color:var(--ink-2);font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:1px}
+.btn{border:1px solid var(--border);background:var(--surface);padding:7px 12px;border-radius:9px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--crit)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1320px;margin:0 auto;padding:20px}
+.banner{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);padding:10px 14px;border-radius:10px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;min-width:0}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:1100px){.c3{grid-column:span 6}.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}}
+@media(max-width:640px){.c3{grid-column:span 12}main{padding:12px}}
+.card h2{font-size:14px;font-weight:600;margin:0 0 2px}
+.card .sub{color:var(--ink-2);font-size:12.5px;margin:0 0 12px}
+.card-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap}
+.kpi .label{color:var(--ink-2);font-size:12.5px;font-weight:500}
+.kpi .value{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:4px}
+.kpi .meta{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.hero .value{font-size:40px}
+.up{color:var(--up)}.down{color:var(--down)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--ink-2);font-weight:500;font-size:12px;padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface-2)}
+.tablewrap{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.muted{color:var(--ink-2)}
+.small{font-size:12.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{width:100%;position:relative}
+.chart svg{display:block;overflow:visible}
+.chart text{fill:var(--ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+.empty{color:var(--ink-2);padding:22px 0;text-align:center;font-size:13px}
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.14);border-radius:9px;padding:8px 10px;font-size:12.5px;display:none;min-width:120px;max-width:300px}
+#tip .t{font-weight:600;margin-bottom:4px}
+#tip .r{display:flex;justify-content:space-between;gap:14px;align-items:center}
+#tip .r span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+#tip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.hbar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.hbar .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .track{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:0 4px 4px 0}
+.hbar .val{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;white-space:nowrap}
+.donutwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donutlegend{flex:1;min-width:180px;font-size:13px}
+.donutlegend div{display:flex;align-items:center;gap:8px;padding:3px 0}
+.donutlegend i{width:10px;height:10px;border-radius:3px;flex:none}
+.donutlegend .v{margin-left:auto;font-variant-numeric:tabular-nums}
+.donutlegend .p{color:var(--ink-2);width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:var(--surface-2);font-size:13px}
+.alert .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;padding:5px 10px;border-radius:7px;cursor:pointer;color:var(--ink-2);font-size:12.5px}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--border)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fc-in input,.scn{width:96px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.toolbar h1{font-size:20px;margin:0 12px 0 0;letter-spacing:-.01em}
+select,input[type=text],input[type=number],input[type=date],input[type=password]{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 9px}
+input[type=text],input[type=password]{min-width:0}
+dialog{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog form{padding:20px}
+dialog h3{margin:0 0 14px;font-size:16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2)}
+.fields label.full{grid-column:span 2}
+.fields input,.fields select{width:100%;color:var(--ink)}
+.fields .hint{font-size:11.5px;color:var(--ink-3)}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.search-results{grid-column:span 2;display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.search-results button{text-align:left;border:1px solid var(--border);background:var(--surface-2);border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12.5px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;display:none;max-width:90vw}
+.spark{display:inline-block;vertical-align:middle}
+body.privacy .num{filter:blur(7px);transition:filter .15s}
+body.privacy .num:hover{filter:none}
+.settings-grid{display:grid;grid-template-columns:220px 1fr;gap:12px 16px;align-items:center}
+@media(max-width:640px){.settings-grid{grid-template-columns:1fr}}
+code{background:var(--surface-2);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.kpis .k{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.kpis .k .l{font-size:12px;color:var(--ink-2)}
+.kpis .k .v{font-size:18px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+@media print{header,.toolbar .btn,.btn{display:none!important}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Finanz-Dashboard</div>
+    <nav id="nav">
+      <a href="#uebersicht" data-r="uebersicht">Übersicht</a>
+      <a href="#firma" data-r="firma">Firma</a>
+      <a href="#privat" data-r="privat">Privat</a>
+      <a href="#investments" data-r="investments">Investments</a>
+      <a href="#analyse" data-r="analyse">Analyse</a>
+      <a href="#einstellungen" data-r="einstellungen">Einstellungen</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="status" id="status"></div>
+    <button class="btn small" id="btnPrivacy" title="Beträge verbergen (z. B. beim Bildschirm teilen)">Verbergen</button>
+    <button class="btn small primary" id="btnRefresh" title="sevdesk synchronisieren und Kurse aktualisieren">Aktualisieren</button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="tip"></div>
+<div id="toast"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script>
+"use strict";
+/* =========================================================================
+   Finanz-Dashboard – eine Datei, keine externen Abhängigkeiten.
+   Daten: über finanz-bridge.py in data.json (empfohlen) oder im Browser (localStorage).
+   ========================================================================= */
+const LSKEY = 'finanzDashboard.v1';
+const COLORS = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const col = i => css(COLORS[i % COLORS.length]);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const todayISO = () => isoDate(new Date());
+function isoDate(d){ const z = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EUR = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const EUR2 = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', minimumFractionDigits:2, maximumFractionDigits:2});
+const NUM = new Intl.NumberFormat('de-DE', {maximumFractionDigits:4});
+const eur = v => `<span class="num">${EUR.format(v || 0)}</span>`;
+const eur2 = v => `<span class="num">${EUR2.format(v || 0)}</span>`;
+const pct = (v, d = 1) => isFinite(v) ? (v*100).toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d}) + ' %' : '–';
+const signPct = v => isFinite(v) ? `<span class="${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>` : '<span class="muted">–</span>';
+const signEur = v => `<span class="num ${v>=0?'up':'down'}">${v>=0?'+':'−'}${EUR.format(Math.abs(v))}</span>`;
+function fmtShort(v){ const a = Math.abs(v); if (a >= 1e6) return (v/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' Mio'; if (a >= 1e3) return (v/1e3).toLocaleString('de-DE',{maximumFractionDigits:a>=1e4?0:1})+' T'; return Math.round(v).toLocaleString('de-DE'); }
+const fmtDate = s => s ? new Date(s + (s.length===10?'T12:00:00':'')).toLocaleDateString('de-DE') : '–';
+const fmtDT = s => s ? new Date(s).toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'}) : 'nie';
+const MONTHS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+function parseNum(s){ if (typeof s === 'number') return s; s = String(s ?? '').trim().replace(/\s|€/g,''); if (!s) return 0; if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : 0; }
+const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+
+/* ------------------------------ Datenmodell ------------------------------ */
+const AREAS = {privat:'Privat', firma:'Firma'};
+const ACC_TYPES = ['Girokonto','Tagesgeld','Festgeld','Bargeld','Bausparen','Steuerrücklage','Kredit / Darlehen','Sonstiges'];
+const INV_TYPES = ['ETF','Aktie','Fonds','Anleihe','Krypto','Edelmetall','Immobilie','Beteiligung','Altersvorsorge','Sonstiges'];
+const BUDGET_CATS = ['Einkommen','Wohnen','Lebensmittel','Versicherungen','Mobilität','Gesundheit','Abos & Verträge','Freizeit & Reisen','Weiterbildung','Sparen & Investieren','Steuern','Sonstiges'];
+const INTERVALS = {monatlich:1, quartalsweise:3, halbjährlich:6, jährlich:12};
+const isDebt = a => a.type === 'Kredit / Darlehen';
+
+function defaultDB(){
+  return { version:1, demo:false,
+    settings:{ theme:'auto', taxReservePct:30, kleinunternehmer:false, basis:'rechnung', sevdeskToken:'', syncYears:2, firmName:'Meine Firma', privacyDefault:false, emergencyMonths:3 },
+    accounts:[], investments:[], budget:[], snapshots:[], sevdesk:null, lastPriceUpdate:null };
+}
+let DB = defaultDB();
+let BRIDGE = false, BRIDGE_INFO = {};
+let SAVE_STATE = '';
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+  return j;
+}
+
+async function boot(){
+  if (location.protocol.startsWith('http')) {
+    try { BRIDGE_INFO = await api('/api/ping'); BRIDGE = !!BRIDGE_INFO.ok; } catch { BRIDGE = false; }
+  }
+  let data = null;
+  if (BRIDGE) {
+    try { data = await api('/api/data'); } catch {}
+    if (!data || !data.version) { const ls = localStorage.getItem(LSKEY); if (ls) data = JSON.parse(ls); }
+  } else {
+    const ls = localStorage.getItem(LSKEY); if (ls) try { data = JSON.parse(ls); } catch {}
+  }
+  load(data);
+  if (DB.settings.privacyDefault) { document.body.classList.add('privacy'); $('#btnPrivacy').textContent = 'Zeigen'; }
+  route();
+  if (BRIDGE) autoRefresh();
+}
+function load(data){
+  const d = defaultDB();
+  DB = Object.assign(d, data || {});
+  DB.settings = Object.assign(defaultDB().settings, (data && data.settings) || {});
+  applyTheme();
+}
+
+let saveTimer;
+function save(immediate){
+  takeSnapshot();
+  clearTimeout(saveTimer);
+  const run = async () => {
+    const copy = JSON.parse(JSON.stringify(DB)); delete copy.settings.sevdeskToken;
+    try { localStorage.setItem(LSKEY, JSON.stringify(copy)); } catch {}
+    if (BRIDGE) {
+      try { await api('/api/data', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(DB)}); SAVE_STATE = 'gespeichert ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }
+      catch (e) { SAVE_STATE = 'Speichern fehlgeschlagen'; toast('Speichern fehlgeschlagen: ' + e.message); }
+    } else SAVE_STATE = 'im Browser gespeichert';
+    renderStatus();
+  };
+  if (immediate) return run();
+  saveTimer = setTimeout(run, 400);
+}
+
+/* ------------------------------ Berechnungen ------------------------------ */
+const invPrice = i => (i.price ?? i.buyPrice ?? 0);
+const invValue = i => (Number(i.qty) || 0) * invPrice(i);
+const invCost = i => (Number(i.qty) || 0) * (Number(i.buyPrice) || 0);
+
+function openItems(){
+  const s = DB.sevdesk; const t = todayISO();
+  if (!s) return {recv:[], pay:[], recvSum:0, paySum:0, overdue:[], overdueSum:0};
+  const recv = s.invoices.filter(i => i.status === 200 || i.status === 750);
+  const pay = s.vouchers.filter(v => v.cd === 'D' && v.status === 100);
+  const overdue = recv.filter(i => i.due && i.due < t);
+  return {recv, pay, recvSum: sum(recv, i => i.gross), paySum: sum(pay, v => v.gross), overdue, overdueSum: sum(overdue, i => i.gross)};
+}
+
+function totals(){
+  const T = {};
+  for (const area of ['privat','firma']) {
+    const acc = DB.accounts.filter(a => a.area === area);
+    const cash = sum(acc.filter(a => !isDebt(a)), a => a.balance);
+    const debt = sum(acc.filter(isDebt), a => Math.abs(a.balance));
+    const inv = DB.investments.filter(i => i.area === area);
+    T[area] = { cash, debt, invest: sum(inv, invValue), cost: sum(inv, invCost) };
+  }
+  const sevBank = DB.sevdesk ? sum(DB.sevdesk.bank || [], b => b.balance) : 0;
+  const o = openItems();
+  T.firma.sevBank = sevBank;
+  T.firma.cash += sevBank;
+  T.firma.recv = o.recvSum; T.firma.pay = o.paySum;
+  T.privat.net = T.privat.cash + T.privat.invest - T.privat.debt;
+  T.firma.net = T.firma.cash + T.firma.invest + T.firma.recv - T.firma.pay - T.firma.debt;
+  T.total = T.privat.net + T.firma.net;
+  T.invest = T.privat.invest + T.firma.invest;
+  return T;
+}
+
+function takeSnapshot(){
+  const T = totals(); const d = todayISO();
+  const snap = {date:d, privat:Math.round(T.privat.net), firma:Math.round(T.firma.net), invest:Math.round(T.invest), total:Math.round(T.total)};
+  const last = DB.snapshots[DB.snapshots.length - 1];
+  if (last && last.date === d) Object.assign(last, snap); else if (T.total || DB.accounts.length || DB.investments.length) DB.snapshots.push(snap);
+}
+
+function budgetMonthly(){
+  const m = b => (Number(b.amount) || 0) / (INTERVALS[b.interval] || 1);
+  const inc = DB.budget.filter(b => b.kind === 'einnahme');
+  const exp = DB.budget.filter(b => b.kind === 'ausgabe');
+  const saving = exp.filter(b => b.category === 'Sparen & Investieren');
+  const consume = exp.filter(b => b.category !== 'Sparen & Investieren');
+  const income = sum(inc, m), spend = sum(consume, m), saved = sum(saving, m);
+  const byCat = {}; consume.forEach(b => byCat[b.category] = (byCat[b.category] || 0) + m(b));
+  return {income, spend, saved, free: income - spend - saved, rate: income ? (income - spend) / income : NaN, byCat, m};
+}
+
+/* Firmen-Kennzahlen aus sevdesk für ein Jahr */
+function bizStats(year, basis = DB.settings.basis){
+  const s = DB.sevdesk; if (!s) return null;
+  const useDate = (doc) => basis === 'zahlung' ? (doc.status === 1000 ? doc.payDate : null) : doc.date;
+  const rev = Array(12).fill(0), exp = Array(12).fill(0);
+  const customers = {}, cats = {};
+  let vatOut = 0, vatIn = 0, invCount = 0, vatQ = 0;
+  const qStart = isoDate(new Date(new Date().getFullYear(), Math.floor(new Date().getMonth() / 3) * 3, 1));
+  const limit = (year === new Date().getFullYear()) ? todayISO() : null;
+  const prevLimit = limit ? (year - 1) + limit.slice(4) : null;
+  let revPrevYTD = 0, expPrevYTD = 0;
+  for (const i of s.invoices) {
+    if (i.status < 200) continue;
+    const d = useDate(i); if (!d) continue;
+    const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1;
+    if (d >= qStart) vatQ += i.tax;
+    if (y === year) { rev[m] += i.net; vatOut += i.tax; invCount++; customers[i.customer || 'Unbekannt'] = (customers[i.customer || 'Unbekannt'] || 0) + i.net; }
+    if (prevLimit && y === year - 1 && d <= prevLimit) revPrevYTD += i.net;
+  }
+  for (const v of s.vouchers) {
+    if (v.status < 100) continue;
+    const d = useDate(v); if (!d) continue;
+    const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1;
+    if (d >= qStart) vatQ += v.cd === 'C' ? v.tax : -v.tax;
+    if (v.cd === 'C') { if (y === year) { rev[m] += v.net; vatOut += v.tax; } if (prevLimit && y === year - 1 && d <= prevLimit) revPrevYTD += v.net; continue; }
+    if (y === year) { exp[m] += v.net; vatIn += v.tax; const c = v.category || 'Ohne Kategorie'; cats[c] = (cats[c] || 0) + v.net; }
+    if (prevLimit && y === year - 1 && d <= prevLimit) expPrevYTD += v.net;
+  }
+  const revenue = sum(rev), expenses = sum(exp), profit = revenue - expenses;
+  const paid = s.invoices.filter(i => i.status === 1000 && i.payDate && i.date && +i.date.slice(0,4) === year);
+  const dso = paid.length ? sum(paid, i => Math.max(0, daysBetween(i.date, i.payDate))) / paid.length : NaN;
+  return { year, rev, exp, revenue, expenses, profit, margin: revenue ? profit / revenue : NaN,
+    vat: DB.settings.kleinunternehmer ? 0 : vatOut - vatIn, vatOut, vatIn, vatQ: DB.settings.kleinunternehmer ? 0 : Math.max(0, vatQ),
+    reserve: Math.max(0, profit) * (DB.settings.taxReservePct / 100),
+    customers: Object.entries(customers).sort((a, b) => b[1] - a[1]),
+    cats: Object.entries(cats).sort((a, b) => b[1] - a[1]),
+    invCount, avgInvoice: invCount ? revenue / invCount : NaN, dso,
+    revPrevYTD, expPrevYTD, hasPrev: !!prevLimit };
+}
+function avgMonthlyExpenses(n = 6){
+  const s = DB.sevdesk; if (!s) return 0;
+  const now = new Date(); const from = isoDate(new Date(now.getFullYear(), now.getMonth() - n, 1)); const to = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  return sum(s.vouchers.filter(v => v.cd === 'D' && v.status >= 100 && v.date >= from && v.date < to), v => v.gross) / n;
+}
+function sevYears(){
+  const ys = new Set([new Date().getFullYear()]);
+  if (DB.sevdesk) [...DB.sevdesk.invoices, ...DB.sevdesk.vouchers].forEach(x => x.date && ys.add(+x.date.slice(0,4)));
+  return [...ys].sort((a, b) => b - a);
+}
+
+/* ------------------------------ Charts (SVG) ------------------------------ */
+const tip = $('#tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14; if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip(){ tip.style.display = 'none'; }
+const tipRow = (c, name, val) => `<div class="r"><span><i style="background:${c}"></i>${esc(name)}</span><b class="num">${val}</b></div>`;
+function niceTicks(min, max, n = 4){
+  if (min === max) { max = min + 1; }
+  const step0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(step0))), nn = step0 / mag;
+  const step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 2.5 ? 2.5 : nn <= 5 ? 5 : 10) * mag;
+  const t = []; for (let v = Math.floor(min / step) * step; v <= Math.ceil(max / step) * step + step / 2; v += step) t.push(+v.toFixed(8));
+  return t;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function legendHTML(series){ return series.length < 2 ? '' : `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`; }
+function barPath(x, y0, w, y1){
+  const r = Math.min(4, w / 2, Math.abs(y0 - y1));
+  if (y1 <= y0) return `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z`;
+  return `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`;
+}
+
+function barChart(el, {labels, series, height = 240, fmt = v => EUR.format(v), tipTitle = l => l}){
+  el.innerHTML = legendHTML(series) + '<div class="chart"></div>';
+  const box = el.lastChild; const W = Math.max(280, box.clientWidth || el.clientWidth || 600), H = height;
+  const m = {l:52, r:8, t:10, b:26}; const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const all = series.flatMap(s => s.values); const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all, 1));
+  const lo = ticks[0], hi = ticks[ticks.length - 1]; const y = v => m.t + ph - (v - lo) / (hi - lo) * ph;
+  const svg = svgEl('svg', {width:W, height:H, viewBox:`0 0 ${W} ${H}`, role:'img'}, box);
+  ticks.forEach(t => { svgEl('line', {x1:m.l, x2:W - m.r, y1:y(t), y2:y(t), stroke: t === 0 ? css('--axis') : css('--grid'), 'stroke-width':1}, svg); const tx = svgEl('text', {x:m.l - 8, y:y(t) + 4, 'text-anchor':'end'}, svg); tx.textContent = fmtShort(t); });
+  const gw = pw / labels.length, n = series.length;
+  const bw = Math.max(2, Math.min(22, (gw * 0.72 - (n - 1) * 2) / n));
+  const step = Math.max(1, Math.ceil(labels.length / Math.floor(pw / 42)));
+  labels.forEach((lab, i) => {
+    const gx = m.l + i * gw + (gw - (bw * n + (n - 1) * 2)) / 2;
+    series.forEach((s, k) => { const v = s.values[i] || 0; if (!v) return; svgEl('path', {d: barPath(gx + k * (bw + 2), y(0), bw, y(v)), fill: s.color}, svg); });
+    if (i % step === 0) { const tx = svgEl('text', {x: m.l + i * gw + gw / 2, y: H - 8, 'text-anchor':'middle'}, svg); tx.textContent = lab; }
+    const hit = svgEl('rect', {x: m.l + i * gw, y: m.t, width: gw, height: ph, fill:'transparent'}, svg);
+    hit.addEventListener('mousemove', ev => { hit.setAttribute('fill', css('--grid') + '55'); showTip(`<div class="t">${esc(tipTitle(lab, i))}</div>` + series.map(s => tipRow(s.color, s.name, fmt(s.values[i] || 0))).join(''), ev); });
+    hit.addEventListener('mouseleave', () => { hit.setAttribute('fill', 'transparent'); hideTip(); });
+  });
+}
+
+function lineChart(el, {xs, series, height = 240, fmt = v => EUR.format(v), xfmt = t => new Date(t).toLocaleDateString('de-DE', {month:'short', year:'2-digit'}), tipX = t => new Date(t).toLocaleDateString('de-DE'), zeroBase = false}){
+  el.innerHTML = legendHTML(series) + '<div class="chart"></div>';
+  const box = el.lastChild; const W = Math.max(280, box.clientWidth || 600), H = height;
+  if (!xs.length) { box.innerHTML = '<div class="empty">Noch keine Daten – der Verlauf füllt sich ab heute täglich.</div>'; return; }
+  const m = {l:56, r:12, t:10, b:26}; const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const all = series.flatMap(s => s.values).filter(v => v != null);
+  let mn = Math.min(...all), mx = Math.max(...all); if (zeroBase) mn = Math.min(0, mn);
+  const pad = (mx - mn) * 0.08 || Math.abs(mx) * 0.1 || 1; const ticks = niceTicks(zeroBase ? mn : mn - pad, mx + pad);
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  const x0 = xs[0], x1 = xs[xs.length - 1] === x0 ? x0 + 1 : xs[xs.length - 1];
+  const x = t => m.l + (t - x0) / (x1 - x0) * pw, y = v => m.t + ph - (v - lo) / (hi - lo) * ph;
+  const svg = svgEl('svg', {width:W, height:H, viewBox:`0 0 ${W} ${H}`, role:'img'}, box);
+  ticks.forEach(t => { svgEl('line', {x1:m.l, x2:W - m.r, y1:y(t), y2:y(t), stroke: css('--grid'), 'stroke-width':1}, svg); const tx = svgEl('text', {x:m.l - 8, y:y(t) + 4, 'text-anchor':'end'}, svg); tx.textContent = fmtShort(t); });
+  const nT = Math.min(xs.length, Math.max(2, Math.floor(pw / 90)));
+  let lastLab = null; for (let k = 0; k < nT; k++) { const t = x0 + (x1 - x0) * k / (nT - 1 || 1); if (xfmt(t) === lastLab) continue; lastLab = xfmt(t); const tx = svgEl('text', {x: x(t), y: H - 8, 'text-anchor': k === 0 ? 'start' : k === nT - 1 ? 'end' : 'middle'}, svg); tx.textContent = xfmt(t); }
+  series.forEach(s => {
+    let d = ''; s.values.forEach((v, i) => { if (v == null) return; d += (d ? 'L' : 'M') + x(xs[i]).toFixed(1) + ',' + y(v).toFixed(1); });
+    svgEl('path', {d, fill:'none', stroke:s.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round', 'stroke-dasharray': s.dash || ''}, svg);
+    if (xs.length === 1) svgEl('circle', {cx:x(xs[0]), cy:y(s.values[0]), r:4, fill:s.color}, svg);
+  });
+  const cross = svgEl('line', {y1:m.t, y2:m.t + ph, stroke: css('--axis'), 'stroke-width':1, visibility:'hidden'}, svg);
+  const dots = series.map(s => svgEl('circle', {r:4.5, fill:s.color, stroke:css('--surface'), 'stroke-width':2, visibility:'hidden'}, svg));
+  const hit = svgEl('rect', {x:m.l, y:m.t, width:pw, height:ph, fill:'transparent'}, svg);
+  hit.addEventListener('mousemove', ev => {
+    const r = svg.getBoundingClientRect(); const t = x0 + (ev.clientX - r.left - m.l) / pw * (x1 - x0);
+    let bi = 0, bd = Infinity; xs.forEach((xx, i) => { const dd = Math.abs(xx - t); if (dd < bd) { bd = dd; bi = i; } });
+    const cx = x(xs[bi]); cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+    series.forEach((s, k) => { const v = s.values[bi]; if (v == null) return dots[k].setAttribute('visibility','hidden'); dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); });
+    showTip(`<div class="t">${esc(tipX(xs[bi]))}</div>` + series.filter(s => s.values[bi] != null).map(s => tipRow(s.color, s.name, fmt(s.values[bi]))).join(''), ev);
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility','hidden'); dots.forEach(d => d.setAttribute('visibility','hidden')); hideTip(); });
+}
+
+function hbars(el, items, {color = col(0), fmt = v => EUR.format(v), max = 8, empty = 'Keine Daten'} = {}){
+  if (!items.length) { el.innerHTML = `<div class="empty">${empty}</div>`; return; }
+  let list = items.slice(0, max); if (items.length > max) list.push(['Sonstige', sum(items.slice(max), x => x[1])]);
+  const mx = Math.max(...list.map(x => x[1]), 1);
+  el.innerHTML = `<div class="hbar">${list.map(([l, v]) => `<div class="lbl" title="${esc(l)}">${esc(l)}</div><div class="track"><div class="fill" style="width:${Math.max(1, v / mx * 100)}%;background:${color}"></div></div><div class="val num">${fmt(v)}</div>`).join('')}</div>`;
+}
+
+function donut(el, items, {size = 168, fmt = v => EUR.format(v), center = ''} = {}){
+  items = items.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (items.length > 8) items = [...items.slice(0, 7), ['Sonstige', sum(items.slice(7), x => x[1])]];
+  const total = sum(items, x => x[1]);
+  if (!total) { el.innerHTML = '<div class="empty">Noch keine Werte erfasst.</div>'; return; }
+  el.innerHTML = `<div class="donutwrap"><div class="chart" style="width:${size}px"></div><div class="donutlegend">${items.map(([l, v], i) => `<div><i style="background:${col(i)}"></i><span>${esc(l)}</span><span class="v num">${fmt(v)}</span><span class="p">${pct(v / total, 0)}</span></div>`).join('')}</div></div>`;
+  const box = $('.chart', el); const R = size / 2, r0 = R * 0.62;
+  const svg = svgEl('svg', {width:size, height:size, viewBox:`0 0 ${size} ${size}`}, box);
+  let a = -Math.PI / 2;
+  items.forEach(([l, v], i) => {
+    const a2 = a + v / total * Math.PI * 2 - (items.length > 1 ? 0.0001 : 0);
+    const large = (a2 - a) > Math.PI ? 1 : 0;
+    const p = (ang, rr) => [R + rr * Math.cos(ang), R + rr * Math.sin(ang)];
+    let d;
+    if (items.length === 1) d = `M${R},${R - R}A${R},${R} 0 1,1 ${R - 0.01},${0}Z M${R},${R - r0}A${r0},${r0} 0 1,0 ${R + 0.01},${R - r0}Z`;
+    else { const [x1, y1] = p(a, R), [x2, y2] = p(a2, R), [x3, y3] = p(a2, r0), [x4, y4] = p(a, r0); d = `M${x1},${y1}A${R},${R} 0 ${large},1 ${x2},${y2}L${x3},${y3}A${r0},${r0} 0 ${large},0 ${x4},${y4}Z`; }
+    const seg = svgEl('path', {d, fill: col(i), stroke: css('--surface'), 'stroke-width': 2, 'fill-rule':'evenodd'}, svg);
+    seg.addEventListener('mousemove', ev => showTip(`<div class="t">${esc(l)}</div>` + tipRow(col(i), 'Wert', fmt(v)) + tipRow(col(i), 'Anteil', pct(v / total)), ev));
+    seg.addEventListener('mouseleave', hideTip);
+    a = a2;
+  });
+  if (center) { const t = svgEl('text', {x:R, y:R + 5, 'text-anchor':'middle', style:'font-size:13px;font-weight:600;fill:var(--ink)'}, svg); t.textContent = center; }
+}
+
+function sparkline(vals, w = 80, h = 22){
+  if (!vals || vals.length < 2) return '';
+  const mn = Math.min(...vals), mx = Math.max(...vals), c = vals[vals.length - 1] >= vals[0] ? css('--up') : css('--down');
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 2 - (v - mn) / ((mx - mn) || 1) * (h - 4)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5"/></svg>`;
+}
+
+/* ------------------------------ UI-Helfer ------------------------------ */
+function toast(msg, ms = 3200){ const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', ms); }
+function kpi(label, value, meta = '', cls = ''){ return `<div class="card kpi ${cls}"><div class="label">${label}</div><div class="value">${value}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`; }
+function card(title, sub, body, span = 'c6', actions = ''){ return `<section class="card ${span}"><div class="card-head"><div><h2>${title}</h2>${sub ? `<p class="sub" style="margin:0">${sub}</p>` : ''}</div>${actions ? `<div class="row">${actions}</div>` : ''}</div>${body}</section>`; }
+const STATUS = { crit:['--crit','!'], warn:['--warn','!'], good:['--good','✓'], info:['--s1','i'] };
+function alertItem(kind, html){ const [c, ic] = STATUS[kind]; return `<div class="alert"><span class="ic" style="background:${css(c)};color:${kind==='warn'?'#0b0b0b':'#fff'}">${ic}</span><div>${html}</div></div>`; }
+function chip(kind, label){ const c = {crit:'--crit', warn:'--warn', good:'--good', open:'--axis'}[kind]; const ic = {crit:'⚠ ', good:'✓ ', warn:'', open:''}[kind]; return `<span class="chip"><i style="background:${css(c)}"></i>${ic}${label}</span>`; }
+
+function applyTheme(){
+  const t = DB.settings.theme;
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); route(); });
+
+function renderStatus(){
+  const s = DB.sevdesk;
+  $('#status').innerHTML = (BRIDGE ? `<span title="Bridge läuft, Daten in data.json"><i class="dot" style="background:${css('--good')}"></i>Bridge</span>` : `<span title="Ohne Bridge: keine Automatik, Daten nur im Browser"><i class="dot" style="background:${css('--warn')}"></i>Offline-Modus</span>`)
+    + (s ? `<span title="Letzte sevdesk-Synchronisation: ${fmtDT(s.fetchedAt)}">sevdesk ${s.fetchedAt && s.fetchedAt.slice(0, 10) === todayISO() ? new Date(s.fetchedAt).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) : fmtDate(d10(s.fetchedAt))}</span>` : '')
+    + (SAVE_STATE ? `<span title="${SAVE_STATE}">${SAVE_STATE.startsWith('Speichern') ? '<b style="color:var(--crit)">⚠ nicht gespeichert</b>' : '✓'}</span>` : '');
+}
+
+/* ------------------------------ Router ------------------------------ */
+let currentYear = new Date().getFullYear();
+let invFilter = 'alle';
+const VIEWS = {};
+function route(){
+  const r = (location.hash || '#uebersicht').slice(1);
+  const view = VIEWS[r] ? r : 'uebersicht';
+  $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.r === view));
+  hideTip();
+  const main = $('#main');
+  let banner = '';
+  if (DB.demo) banner = `<div class="banner"><b>Demo-Daten aktiv.</b><span class="muted">Alle Zahlen sind erfunden. Unter Einstellungen kannst du sie löschen und mit deinen echten Daten starten.</span><span class="spacer"></span><button class="btn small" data-act="clearDemo">Demo-Daten entfernen</button></div>`;
+  else if (!BRIDGE && location.protocol === 'file:' && view !== 'einstellungen') banner = `<div class="banner"><b>Offline-Modus.</b><span class="muted">Für sevdesk, automatische Kurse und sichere Speicherung in einer Datei starte das Dashboard über „Finanz-Dashboard starten“ (siehe README).</span></div>`;
+  main.innerHTML = banner + VIEWS[view].html();
+  VIEWS[view].after && VIEWS[view].after();
+  renderStatus();
+}
+addEventListener('hashchange', route);
+let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(route, 200); });
+
+/* ============================== ÜBERSICHT ============================== */
+VIEWS.uebersicht = {
+  html(){
+    const T = totals(); const snaps = DB.snapshots;
+    const ref = (days) => { const d = isoDate(new Date(Date.now() - days * 864e5)); const older = snaps.filter(s => s.date <= d); return older.length ? older[older.length - 1] : null; };
+    const r30 = ref(30), r365 = ref(365);
+    const delta = (r) => r ? `${signEur(T.total - r.total)} ${r.total ? signPct((T.total - r.total) / Math.abs(r.total)) : ''}` : '<span class="muted">Vergleich ab 30 Tagen Verlauf</span>';
+    const y = new Date().getFullYear(); const b = bizStats(y);
+    const bm = budgetMonthly();
+    return `<div class="toolbar"><h1>Guten ${new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}</h1><span class="muted">${new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'})}</span></div>
+    <div class="grid">
+      ${kpi('Gesamtvermögen netto (Privat + Firma)', eur(T.total), `30 Tage: ${delta(r30)}${r365 ? ` · 12 Monate: ${signEur(T.total - r365.total)}` : ''}`, 'c6 hero')}
+      ${kpi('Privat netto', eur(T.privat.net), `Liquidität ${eur(T.privat.cash)} · Investments ${eur(T.privat.invest)}${T.privat.debt ? ` · Kredite −${eur(T.privat.debt)}` : ''}`, 'c3')}
+      ${kpi('Firma netto', eur(T.firma.net), `Bank ${eur(T.firma.cash)} · Forderungen ${eur(T.firma.recv)} · Verbindl. ${eur(T.firma.pay)}`, 'c3')}
+      ${kpi(`Firmenergebnis ${y} (vor Steuern)`, b ? eur(b.profit) : '–', b ? `Umsatz ${eur(b.revenue)} · Marge ${pct(b.margin)}` : 'sevdesk noch nicht verbunden', 'c3')}
+      ${kpi('Investments gesamt', eur(T.invest), `G/V ${signEur(T.invest - T.privat.cost - T.firma.cost)} · Kurse: ${fmtDT(DB.lastPriceUpdate)}`, 'c3')}
+      ${kpi('Freier Cashflow privat / Monat', eur(bm.free), `Einnahmen ${eur(bm.income)} · Sparquote ${pct(bm.rate)}`, 'c3')}
+      ${kpi('Steuerrücklage empfohlen', b ? eur(b.reserve + b.vatQ) : '–', b ? `${DB.settings.taxReservePct} % vom Gewinn${DB.settings.kleinunternehmer ? '' : ` + USt lfd. Quartal ${eur(b.vatQ)}`}` : '', 'c3')}
+      ${card('Vermögensverlauf', 'Täglicher Stand, automatisch beim Öffnen gespeichert', '<div id="chNet"></div>', 'c8')}
+      ${card('Hinweise', 'Was heute Aufmerksamkeit braucht', `<div class="alerts">${alerts(T, b, bm)}</div>`, 'c4')}
+      ${card('Vermögensaufteilung', 'Wo dein Geld gerade liegt', '<div id="chSplit"></div>', 'c6')}
+      ${card(`Firma ${y}: Umsatz und Ausgaben`, 'Netto je Monat aus sevdesk', '<div id="chBiz"></div>', 'c6')}
+    </div>`;
+  },
+  after(){
+    const sn = DB.snapshots;
+    lineChart($('#chNet'), {xs: sn.map(s => new Date(s.date + 'T12:00').getTime()), series:[
+      {name:'Gesamt', color:col(0), values: sn.map(s => s.total)},
+      {name:'Privat', color:col(1), values: sn.map(s => s.privat)},
+      {name:'Firma', color:col(2), values: sn.map(s => s.firma)}]});
+    const T = totals();
+    donut($('#chSplit'), [['Liquidität privat', T.privat.cash], ['Investments privat', T.privat.invest], ['Bank Firma', T.firma.cash], ['Investments Firma', T.firma.invest], ['Offene Forderungen', T.firma.recv]], {center: EUR.format(T.privat.cash + T.privat.invest + T.firma.cash + T.firma.invest + T.firma.recv).replace(/\s?€/, ' €')});
+    const b = bizStats(new Date().getFullYear());
+    if (b) barChart($('#chBiz'), {labels: MONTHS, series:[{name:'Umsatz', color:col(0), values:b.rev}, {name:'Ausgaben', color:col(1), values:b.exp}], height:220});
+    else $('#chBiz').innerHTML = `<div class="empty">sevdesk ist noch nicht verbunden. <a href="#einstellungen">Jetzt einrichten</a></div>`;
+  }
+};
+function alerts(T, b, bm){
+  const out = []; const o = openItems();
+  if (o.overdue.length) out.push(alertItem('crit', `<b>${o.overdue.length} Rechnung${o.overdue.length > 1 ? 'en' : ''} überfällig</b> – zusammen ${eur(o.overdueSum)}. <a href="#firma">Ansehen</a>`));
+  if (o.pay.length) out.push(alertItem('warn', `<b>${o.pay.length} offene Belege</b> zu bezahlen (${eur(o.paySum)}).`));
+  const reserveAcc = sum(DB.accounts.filter(a => a.type === 'Steuerrücklage'), a => a.balance);
+  if (b) { const need = b.reserve + b.vatQ; if (need > 0 && reserveAcc < need) out.push(alertItem('warn', `Steuerrücklage: empfohlen ${eur(need)}, auf Rücklagenkonten liegen ${eur(reserveAcc)}. Lücke ${eur(need - reserveAcc)}.`)); else if (need > 0) out.push(alertItem('good', `Steuerrücklage gedeckt (${eur(reserveAcc)}).`)); }
+  if (bm.spend > 0) { const months = T.privat.cash / bm.spend; const goal = DB.settings.emergencyMonths; out.push(alertItem(months >= goal ? 'good' : 'warn', `Notgroschen reicht für <b>${months.toLocaleString('de-DE', {maximumFractionDigits:1})} Monate</b> privater Ausgaben (Ziel: ${goal}).`)); }
+  if (b && BRIDGE) { const avg = avgMonthlyExpenses(); if (avg > 0) { const m = T.firma.cash / avg; out.push(alertItem(m >= 3 ? 'good' : 'warn', `Firmen-Liquidität reicht für <b>${m.toLocaleString('de-DE', {maximumFractionDigits:1})} Monate</b> Ausgaben (Ø 6 Monate: ${eur(avg)}).`)); } }
+  const autoInv = DB.investments.filter(i => i.auto && (i.symbol || i.cgId));
+  if (autoInv.length && (!DB.lastPriceUpdate || Date.now() - new Date(DB.lastPriceUpdate) > 3 * 864e5)) out.push(alertItem('info', `Kurse sind älter als 3 Tage. ${BRIDGE ? 'Klick auf „Aktualisieren“.' : 'Starte die Bridge für automatische Kurse.'}`));
+  if (!DB.sevdesk) out.push(alertItem('info', `sevdesk ist noch nicht verbunden. <a href="#einstellungen">Einrichten</a>`));
+  if (!BRIDGE) out.push(alertItem('warn', `Daten liegen nur im Browser. Bitte regelmäßig unter Einstellungen exportieren – oder die Bridge nutzen (speichert in data.json mit Backups).`));
+  if (!out.length) out.push(alertItem('good', 'Alles im grünen Bereich.'));
+  return out.join('');
+}
+
+/* ============================== FIRMA ============================== */
+VIEWS.firma = {
+  html(){
+    const T = totals(); const b = bizStats(currentYear); const o = openItems();
+    const years = sevYears();
+    const tools = `<div class="toolbar"><h1>Firma${DB.settings.firmName ? ' · ' + esc(DB.settings.firmName) : ''}</h1>
+      <select id="yearSel">${years.map(y => `<option ${y === currentYear ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <div class="seg" id="basisSeg"><button data-b="rechnung" class="${DB.settings.basis === 'rechnung' ? 'on' : ''}" title="Nach Rechnungs-/Belegdatum">Rechnungsdatum</button><button data-b="zahlung" class="${DB.settings.basis === 'zahlung' ? 'on' : ''}" title="Nach Zahlungseingang/-ausgang (Zufluss-Prinzip wie EÜR)">Zahlungsdatum (EÜR)</button></div>
+      <span class="spacer"></span>${BRIDGE ? '<button class="btn" data-act="sync">sevdesk synchronisieren</button>' : ''}</div>`;
+    if (!b) return tools + `<div class="grid">${card('sevdesk verbinden', '', `<p>Noch keine Buchhaltungsdaten. Hinterlege unter <a href="#einstellungen">Einstellungen</a> deinen sevdesk-API-Token (sevdesk → Einstellungen → Benutzer → API-Token) und starte das Dashboard über die Bridge.</p>`, 'c12')}${firmAccountsCard(T)}</div>`;
+    const prevDelta = b.hasPrev && b.revPrevYTD ? `ggü. Vorjahr gleicher Zeitraum: ${signPct((b.revenue - b.revPrevYTD) / b.revPrevYTD)}` : '';
+    const ust = DB.settings.kleinunternehmer ? kpi('Umsatzsteuer', 'Kleinunternehmer', 'Keine USt-Zahllast (§ 19 UStG)', 'c3')
+      : kpi(`USt-Zahllast ${currentYear} (geschätzt)`, eur(b.vat), `USt ${eur(b.vatOut)} − Vorsteuer ${eur(b.vatIn)} · lfd. Quartal ${eur(b.vatQ)}`, 'c3');
+    return tools + `<div class="grid">
+      ${kpi(`Umsatz netto ${currentYear}`, eur(b.revenue), prevDelta || `${b.invCount} Rechnungen · Ø ${eur(b.avgInvoice)}`, 'c3')}
+      ${kpi(`Ausgaben netto ${currentYear}`, eur(b.expenses), b.hasPrev && b.expPrevYTD ? `ggü. Vorjahr: ${signPct((b.expenses - b.expPrevYTD) / b.expPrevYTD)}` : `Kostenquote ${pct(b.revenue ? b.expenses / b.revenue : NaN)}`, 'c3')}
+      ${kpi('Ergebnis vor Steuern', eur(b.profit), `Marge ${pct(b.margin)} · Rücklage (${DB.settings.taxReservePct} %) ${eur(b.reserve)}`, 'c3')}
+      ${ust}
+      ${kpi('Offene Forderungen', eur(o.recvSum), `${o.recv.length} Rechnungen${o.overdue.length ? ` · ${chip('crit', o.overdue.length + ' überfällig')}` : ''}`, 'c3')}
+      ${kpi('Offene Verbindlichkeiten', eur(o.paySum), `${o.pay.length} unbezahlte Belege`, 'c3')}
+      ${kpi('Bankguthaben Firma', eur(T.firma.cash), `${(DB.sevdesk.bank || []).length} Konten aus sevdesk${DB.accounts.some(a => a.area === 'firma' && !isDebt(a)) ? ' + manuelle' : ''}`, 'c3')}
+      ${kpi('Ø Zahlungsdauer Kunden', isFinite(b.dso) ? Math.round(b.dso) + ' Tage' : '–', 'Rechnungsdatum bis Zahlungseingang', 'c3')}
+      ${card('Umsatz und Ausgaben je Monat', `Netto, Basis: ${DB.settings.basis === 'zahlung' ? 'Zahlungsdatum' : 'Rechnungsdatum'}`, '<div id="chMonth"></div>', 'c8')}
+      ${card('Kumuliertes Ergebnis', 'Gewinn seit Jahresbeginn', '<div id="chCum"></div>', 'c4')}
+      ${card('Top-Kunden', 'Nettoumsatz im Jahr', '<div id="chCust"></div>', 'c6')}
+      ${card('Ausgaben nach Kategorie', 'Aus sevdesk-Buchungskonten', '<div id="chCat"></div>', 'c6')}
+      ${card('Offene Rechnungen', 'Status „offen“ oder „teilbezahlt“', openInvoicesTable(o), 'c7')}
+      ${card('Bankkonten', 'Salden heute', bankTable(), 'c5')}
+      ${firmAccountsCard(T)}
+    </div>`;
+  },
+  after(){
+    $('#yearSel')?.addEventListener('change', e => { currentYear = +e.target.value; route(); });
+    $$('#basisSeg button').forEach(bt => bt.addEventListener('click', () => { DB.settings.basis = bt.dataset.b; save(); route(); }));
+    const b = bizStats(currentYear); if (!b) return;
+    barChart($('#chMonth'), {labels: MONTHS, series:[{name:'Umsatz', color:col(0), values:b.rev}, {name:'Ausgaben', color:col(1), values:b.exp}], tipTitle:(l) => l + ' ' + currentYear});
+    let c = 0; const cum = b.rev.map((r, i) => (c += r - b.exp[i]));
+    const lastM = currentYear === new Date().getFullYear() ? new Date().getMonth() : 11;
+    lineChart($('#chCum'), {xs: MONTHS.slice(0, lastM + 1).map((_, i) => new Date(currentYear, i, 15).getTime()), series:[{name:'Ergebnis', color:col(2), values:cum.slice(0, lastM + 1)}], xfmt: t => MONTHS[new Date(t).getMonth()], tipX: t => MONTHS[new Date(t).getMonth()] + ' ' + currentYear, zeroBase:true, height:240});
+    hbars($('#chCust'), b.customers, {color: col(0), empty:'Keine Rechnungen im Jahr'});
+    hbars($('#chCat'), b.cats, {color: col(1), empty:'Keine Ausgaben im Jahr'});
+  }
+};
+function openInvoicesTable(o){
+  if (!o.recv.length) return '<div class="empty">Keine offenen Rechnungen. Schön.</div>';
+  const t = todayISO();
+  const rows = o.recv.slice().sort((a, b) => (a.due || '').localeCompare(b.due || '')).map(i => {
+    const od = i.due && i.due < t;
+    return `<tr><td>${esc(i.nr)}</td><td>${esc(i.customer)}</td><td>${fmtDate(i.date)}</td><td>${fmtDate(i.due)}</td><td>${od ? chip('crit', daysBetween(i.due, t) + ' Tage überfällig') : chip('open', i.status === 750 ? 'teilbezahlt' : 'offen')}</td><td class="n">${eur2(i.gross)}</td></tr>`;
+  }).join('');
+  return `<div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Kunde</th><th>Datum</th><th>Fällig</th><th>Status</th><th class="n">Brutto</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function bankTable(){
+  const bank = (DB.sevdesk && DB.sevdesk.bank) || [];
+  if (!bank.length) return '<div class="empty">Keine Bankkonten in sevdesk gefunden.</div>';
+  return `<table><thead><tr><th>Konto</th><th class="n">Saldo</th></tr></thead><tbody>${bank.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${eur2(b.balance)}</td></tr>`).join('')}</tbody></table>`;
+}
+function firmAccountsCard(){
+  return card('Weitere Firmenkonten & Werte', 'Manuell gepflegt (z. B. Konten außerhalb von sevdesk, Steuerrücklage, Darlehen)', accountsTable('firma'), 'c12', `<button class="btn small" data-act="addAccount" data-area="firma">+ Konto</button>`);
+}
+function accountsTable(area){
+  const acc = DB.accounts.filter(a => a.area === area);
+  if (!acc.length) return '<div class="empty">Noch keine Konten erfasst.</div>';
+  return `<div class="tablewrap"><table><thead><tr><th>Konto</th><th>Art</th><th>Stand vom</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${acc.map(a => `<tr><td>${esc(a.name)}${a.note ? `<div class="muted small">${esc(a.note)}</div>` : ''}</td><td>${esc(a.type)}</td><td>${fmtDate(a.updated)}${a.updated && daysBetween(a.updated, todayISO()) > 31 ? ' ' + chip('warn', 'alt') : ''}</td><td class="n">${isDebt(a) ? '<span class="down">−' + eur2(Math.abs(a.balance)) + '</span>' : eur2(a.balance)}</td><td class="n"><button class="btn small ghost" data-act="editAccount" data-id="${a.id}">Bearbeiten</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ============================== PRIVAT ============================== */
+VIEWS.privat = {
+  html(){
+    const T = totals(); const bm = budgetMonthly();
+    const months = bm.spend ? T.privat.cash / bm.spend : NaN;
+    return `<div class="toolbar"><h1>Privat</h1><span class="spacer"></span><button class="btn" data-act="addAccount" data-area="privat">+ Konto</button><button class="btn" data-act="addBudget">+ Einnahme/Ausgabe</button></div>
+    <div class="grid">
+      ${kpi('Nettovermögen privat', eur(T.privat.net), `inkl. Investments ${eur(T.privat.invest)}`, 'c3')}
+      ${kpi('Liquidität', eur(T.privat.cash), isFinite(months) ? `Notgroschen: ${months.toLocaleString('de-DE', {maximumFractionDigits:1})} Monate` : 'Ausgaben erfassen für Notgroschen-Check', 'c3')}
+      ${kpi('Monatliche Einnahmen', eur(bm.income), `Ausgaben ${eur(bm.spend)} · Sparen ${eur(bm.saved)}`, 'c3')}
+      ${kpi('Sparquote', pct(bm.rate), `Frei verfügbar: ${eur(bm.free)} / Monat`, 'c3')}
+      ${card('Konten', 'Kontostände regelmäßig aktualisieren – das Datum zeigt, wie aktuell sie sind', accountsTable('privat'), 'c7', '<button class="btn small" data-act="addAccount" data-area="privat">+ Konto</button>')}
+      ${card('Ausgaben nach Kategorie', 'Auf den Monat umgerechnet (ohne Sparen)', '<div id="chBud"></div>', 'c5')}
+      ${card('Monatsbudget', 'Wiederkehrende Einnahmen und Ausgaben', budgetTable(bm), 'c12', '<button class="btn small" data-act="addBudget">+ Eintrag</button>')}
+    </div>`;
+  },
+  after(){ const bm = budgetMonthly(); donut($('#chBud'), Object.entries(bm.byCat), {center: EUR.format(bm.spend)}); }
+};
+function budgetTable(bm){
+  if (!DB.budget.length) return '<div class="empty">Noch kein Budget erfasst. Leg z. B. Gehalt/Entnahme, Miete, Versicherungen und Sparpläne an.</div>';
+  const rows = DB.budget.slice().sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'einnahme' ? -1 : 1) || bm.m(b) - bm.m(a)).map(b => `<tr><td>${esc(b.name)}</td><td>${b.kind === 'einnahme' ? chip('good', 'Einnahme') : esc(b.category)}</td><td>${esc(b.interval)}</td><td class="n">${eur2(b.amount)}</td><td class="n ${b.kind === 'einnahme' ? 'up' : ''}">${eur2(bm.m(b))}</td><td class="n"><button class="btn small ghost" data-act="editBudget" data-id="${b.id}">Bearbeiten</button></td></tr>`).join('');
+  return `<div class="tablewrap"><table><thead><tr><th>Posten</th><th>Kategorie</th><th>Intervall</th><th class="n">Betrag</th><th class="n">pro Monat</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============================== INVESTMENTS ============================== */
+VIEWS.investments = {
+  html(){
+    const list = DB.investments.filter(i => invFilter === 'alle' || i.area === invFilter);
+    const val = sum(list, invValue), cost = sum(list, invCost);
+    const perf1y = list.filter(i => i.hist && i.hist.length > 1);
+    const day = sum(list, i => i.change1d ? invValue(i) * i.change1d / (1 + i.change1d) : 0);
+    return `<div class="toolbar"><h1>Investments</h1>
+      <div class="seg" id="invSeg">${['alle','privat','firma'].map(k => `<button data-f="${k}" class="${invFilter === k ? 'on' : ''}">${k === 'alle' ? 'Alle' : AREAS[k]}</button>`).join('')}</div>
+      <span class="spacer"></span><button class="btn" data-act="prices" ${BRIDGE ? '' : 'disabled title="Nur mit gestarteter Bridge"'}>Kurse aktualisieren</button><button class="btn primary" data-act="addInv">+ Position</button></div>
+    <div class="grid">
+      ${kpi('Depotwert', eur(val), `Einstand ${eur(cost)}`, 'c3')}
+      ${kpi('Gewinn / Verlust', signEur(val - cost), cost ? signPct((val - cost) / cost) : '', 'c3')}
+      ${kpi('Heute', day ? signEur(day) : '–', `Kursstand: ${fmtDT(DB.lastPriceUpdate)}`, 'c3')}
+      ${kpi('Sparpläne / Monat', eur(sum(list, i => i.savingsPlan)), `${list.filter(i => i.savingsPlan > 0).length} aktive Sparpläne`, 'c3')}
+      ${card('Positionen', 'Kurse automatisch über Yahoo Finance (Symbol) bzw. CoinGecko (Krypto-ID), sonst manuell', invTable(list), 'c12')}
+      ${card('Aufteilung nach Anlageklasse', '', '<div id="chType"></div>', 'c6')}
+      ${card('Depotentwicklung (12 Monate)', perf1y.length ? 'Heutiger Bestand zu historischen Kursen – zeigt die Kursentwicklung, nicht deine Käufe' : '', '<div id="chHist"></div>', 'c6')}
+    </div>`;
+  },
+  after(){
+    $$('#invSeg button').forEach(b => b.addEventListener('click', () => { invFilter = b.dataset.f; route(); }));
+    const list = DB.investments.filter(i => invFilter === 'alle' || i.area === invFilter);
+    const byType = {}; list.forEach(i => byType[i.type] = (byType[i.type] || 0) + invValue(i));
+    donut($('#chType'), Object.entries(byType));
+    const h = portfolioHistory(list);
+    if (h.xs.length > 1) lineChart($('#chHist'), {xs: h.xs, series:[{name:'Depotwert', color:col(0), values:h.vals}]});
+    else $('#chHist').innerHTML = `<div class="empty">${BRIDGE ? 'Nach dem ersten Kurs-Update erscheint hier der Verlauf.' : 'Verlauf benötigt automatische Kurse (Bridge).'}</div>`;
+  }
+};
+function invTable(list){
+  if (!list.length) return '<div class="empty">Noch keine Positionen. Lege ETFs, Aktien, Krypto, Gold, Immobilien oder Beteiligungen an.</div>';
+  const total = sum(list, invValue) || 1;
+  const rows = list.slice().sort((a, b) => invValue(b) - invValue(a)).map(i => {
+    const v = invValue(i), c = invCost(i), gv = v - c;
+    const src = i.auto && (i.symbol || i.cgId) ? `<span class="muted small">${esc(i.symbol || i.cgId)}</span>` : '<span class="muted small">manuell</span>';
+    const hv = i.hist ? i.hist.map(x => x[1]) : null;
+    const p1y = hv && hv.length > 1 ? (hv[hv.length - 1] - hv[0]) / hv[0] : NaN;
+    return `<tr><td><b>${esc(i.name)}</b><div>${src}${i.isin ? ` <span class="muted small">· ${esc(i.isin)}</span>` : ''}</div></td><td>${esc(i.type)}</td><td>${AREAS[i.area]}</td><td class="n">${NUM.format(i.qty || 0)}</td><td class="n">${eur2(i.buyPrice)}</td><td class="n">${eur2(invPrice(i))}${i.priceCur && i.priceCur !== 'EUR' ? `<div class="muted small">${NUM.format(i.priceOrig)} ${esc(i.priceCur)}</div>` : ''}</td><td class="n">${eur(v)}</td><td class="n">${signEur(gv)}<div class="small">${c ? signPct(gv / c) : ''}</div></td><td>${sparkline(hv)}<div class="small">${isFinite(p1y) ? signPct(p1y) + ' <span class="muted">1J</span>' : ''}</div></td><td class="n">${pct(v / total)}</td><td class="n"><button class="btn small ghost" data-act="editInv" data-id="${i.id}">Bearbeiten</button></td></tr>`;
+  }).join('');
+  return `<div class="tablewrap"><table><thead><tr><th>Position</th><th>Typ</th><th>Bereich</th><th class="n">Stück</th><th class="n">Einstand</th><th class="n">Kurs</th><th class="n">Wert</th><th class="n">G/V</th><th>12 Monate</th><th class="n">Anteil</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function portfolioHistory(list){
+  const withH = list.filter(i => i.hist && i.hist.length > 1);
+  if (!withH.length) return {xs:[], vals:[]};
+  const keys = [...new Set(withH.flatMap(i => i.hist.map(h => h[0])))].sort();
+  const static_ = sum(list.filter(i => !(i.hist && i.hist.length > 1)), invValue);
+  const vals = keys.map(k => static_ + sum(withH, i => { let p = i.hist[0][1]; for (const [d, v] of i.hist) { if (d <= k) p = v; else break; } return (i.qty || 0) * p; }));
+  return {xs: keys.map(k => new Date(k + 'T12:00').getTime()), vals};
+}
+
+/* ============================== ANALYSE ============================== */
+let FC = null;
+VIEWS.analyse = {
+  html(){
+    const T = totals(); const bm = budgetMonthly();
+    if (!FC) FC = {start: Math.round(T.total), rate: Math.max(0, Math.round(bm.saved + Math.max(0, bm.free))), ret: 5, infl: 2, years: 20, goal: 1000000};
+    const y = new Date().getFullYear(); const b = bizStats(y), bp = bizStats(y - 1, DB.settings.basis);
+    const top = b && b.customers.length ? b.customers[0][1] / (b.revenue || 1) : NaN;
+    const liquid = T.privat.cash + T.firma.cash, invested = T.invest;
+    return `<div class="toolbar"><h1>Analyse</h1></div>
+    <div class="grid">
+      ${card('Vermögensprognose', 'Zinseszins mit monatlicher Sparrate – nominal und inflationsbereinigt', `
+        <div class="row fc-in" style="margin-bottom:12px">
+          <label class="small muted">Start <input type="text" id="fcStart" value="${FC.start}" size="9"></label>
+          <label class="small muted">Sparrate/Monat <input type="text" id="fcRate" value="${FC.rate}" size="6"></label>
+          <label class="small muted">Rendite % p.a. <input type="text" id="fcRet" value="${FC.ret}" size="3"></label>
+          <label class="small muted">Inflation % <input type="text" id="fcInfl" value="${FC.infl}" size="3"></label>
+          <label class="small muted">Jahre <input type="text" id="fcYears" value="${FC.years}" size="3"></label>
+          <label class="small muted">Ziel € <input type="text" id="fcGoal" value="${FC.goal}" size="9"></label>
+        </div><div id="chFc"></div><div id="fcTxt" class="small" style="margin-top:8px"></div>`, 'c8')}
+      ${card('Kennzahlen', 'Auf einen Blick', `<div class="kpis">
+        <div class="k"><div class="l">Liquiditätsquote</div><div class="v">${pct(liquid / ((liquid + invested) || 1), 0)}</div></div>
+        <div class="k"><div class="l">Investiert</div><div class="v">${pct(invested / ((liquid + invested) || 1), 0)}</div></div>
+        <div class="k"><div class="l">Sparquote privat</div><div class="v">${pct(bm.rate, 0)}</div></div>
+        <div class="k"><div class="l">Firmen-Marge ${y}</div><div class="v">${b ? pct(b.margin, 0) : '–'}</div></div>
+        <div class="k"><div class="l">Abhängigkeit Top-Kunde</div><div class="v">${pct(top, 0)}</div></div>
+        <div class="k"><div class="l">Ø Rechnung</div><div class="v num">${b && isFinite(b.avgInvoice) ? EUR.format(b.avgInvoice) : '–'}</div></div>
+        <div class="k"><div class="l">Firma: Ausgaben Ø/Monat</div><div class="v num">${EUR.format(avgMonthlyExpenses())}</div></div>
+        <div class="k"><div class="l">Privat: Ausgaben/Monat</div><div class="v num">${EUR.format(bm.spend)}</div></div>
+      </div>`, 'c4')}
+      ${card(`Umsatz ${y} vs. ${y - 1}`, 'Nettoumsatz je Monat im Vorjahresvergleich', '<div id="chYoY"></div>', 'c6')}
+      ${card(`Ergebnis ${y} vs. ${y - 1}`, 'Gewinn je Monat (Umsatz − Ausgaben)', '<div id="chYoYP"></div>', 'c6')}
+      ${card('Was wäre, wenn …', 'Schnelle Szenarien für die Firma (Basis: aktuelles Jahr, hochgerechnet auf 12 Monate)', scenarioHTML(b), 'c12')}
+    </div>`;
+  },
+  after(){
+    const upd = () => {
+      FC = {start: parseNum($('#fcStart').value), rate: parseNum($('#fcRate').value), ret: parseNum($('#fcRet').value), infl: parseNum($('#fcInfl').value), years: Math.min(60, Math.max(1, Math.round(parseNum($('#fcYears').value)))), goal: parseNum($('#fcGoal').value)};
+      const rm = Math.pow(1 + FC.ret / 100, 1 / 12) - 1; let v = FC.start; const xs = [], nom = [], real = []; let goalYear = null; const now = new Date();
+      for (let mth = 0; mth <= FC.years * 12; mth++) {
+        if (mth) v = v * (1 + rm) + FC.rate;
+        if (goalYear == null && FC.goal && v >= FC.goal) goalYear = mth / 12;
+        if (mth % 12 === 0) { xs.push(new Date(now.getFullYear() + mth / 12, now.getMonth(), 1).getTime()); nom.push(Math.round(v)); real.push(Math.round(v / Math.pow(1 + FC.infl / 100, mth / 12))); }
+      }
+      lineChart($('#chFc'), {xs, series:[{name:'Nominal', color:col(0), values:nom}, {name:'Kaufkraft heute', color:col(1), values:real}], xfmt: t => new Date(t).getFullYear(), tipX: t => 'Jahr ' + new Date(t).getFullYear(), zeroBase:true});
+      const paid = FC.start + FC.rate * 12 * FC.years;
+      $('#fcTxt').innerHTML = `Nach ${FC.years} Jahren: <b>${eur(nom[nom.length - 1])}</b> nominal, ${eur(real[real.length - 1])} in heutiger Kaufkraft. Eingezahlt ${eur(paid)}, Zinseszins ${eur(nom[nom.length - 1] - paid)}. ${FC.goal ? (goalYear != null ? `Ziel ${eur(FC.goal)} erreicht in ca. <b>${goalYear.toLocaleString('de-DE', {maximumFractionDigits:1})} Jahren</b> (${now.getFullYear() + Math.ceil(goalYear)}).` : `Ziel ${eur(FC.goal)} wird im Zeitraum nicht erreicht.`) : ''} <span class="muted">Vereinfachte Rechnung ohne Steuern und Kosten.</span>`;
+    };
+    ['fcStart','fcRate','fcRet','fcInfl','fcYears','fcGoal'].forEach(id => $('#' + id).addEventListener('input', upd)); upd();
+    const y = new Date().getFullYear(); const b = bizStats(y), bp = bizStats(y - 1);
+    if (b && bp) {
+      barChart($('#chYoY'), {labels: MONTHS, series:[{name: String(y), color:col(0), values:b.rev}, {name: String(y - 1), color:col(2), values:bp.rev}], height:220});
+      barChart($('#chYoYP'), {labels: MONTHS, series:[{name: String(y), color:col(0), values:b.rev.map((r, i) => r - b.exp[i])}, {name: String(y - 1), color:col(2), values:bp.rev.map((r, i) => r - bp.exp[i])}], height:220});
+    } else { $('#chYoY').innerHTML = $('#chYoYP').innerHTML = '<div class="empty">Benötigt sevdesk-Daten.</div>'; }
+    $$('.scn').forEach(i => i.addEventListener('input', scenarioCalc)); scenarioCalc();
+  }
+};
+function scenarioHTML(b){
+  if (!b) return '<div class="empty">Benötigt sevdesk-Daten.</div>';
+  return `<div class="row" style="margin-bottom:10px">
+    <label class="small muted">Umsatz ± % <input class="scn" id="scR" type="text" value="10" size="4"></label>
+    <label class="small muted">Kosten ± % <input class="scn" id="scC" type="text" value="0" size="4"></label>
+    <label class="small muted">Preis-/Stundensatzerhöhung % <input class="scn" id="scP" type="text" value="0" size="4"></label>
+    <label class="small muted">Neue Fixkosten €/Monat <input class="scn" id="scF" type="text" value="0" size="6"></label></div><div id="scOut"></div>`;
+}
+function scenarioCalc(){
+  const out = $('#scOut'); if (!out) return; const b = bizStats(new Date().getFullYear()); if (!b) return;
+  const now = new Date(); const factor = b.year === now.getFullYear() ? 12 / Math.max(1, now.getMonth() + now.getDate() / 31) : 1;
+  const rev = b.revenue * factor, cost = b.expenses * factor;
+  const r = parseNum($('#scR').value) / 100, c = parseNum($('#scC').value) / 100, p = parseNum($('#scP').value) / 100, f = parseNum($('#scF').value);
+  const rev2 = rev * (1 + r) * (1 + p), cost2 = cost * (1 + c) + f * 12; const prof = rev - cost, prof2 = rev2 - cost2;
+  out.innerHTML = `<div class="kpis"><div class="k"><div class="l">Umsatz (Hochrechnung)</div><div class="v num">${EUR.format(rev)} → ${EUR.format(rev2)}</div></div>
+    <div class="k"><div class="l">Kosten (Hochrechnung)</div><div class="v num">${EUR.format(cost)} → ${EUR.format(cost2)}</div></div>
+    <div class="k"><div class="l">Ergebnis</div><div class="v"><span class="num">${EUR.format(prof)} → ${EUR.format(prof2)}</span></div></div>
+    <div class="k"><div class="l">Veränderung</div><div class="v">${signEur(prof2 - prof)}</div></div>
+    <div class="k"><div class="l">Nach Steuerrücklage (${DB.settings.taxReservePct} %)</div><div class="v num">${EUR.format(Math.max(0, prof2) * (1 - DB.settings.taxReservePct / 100))}</div></div>
+    <div class="k"><div class="l">… pro Monat</div><div class="v num">${EUR.format(Math.max(0, prof2) * (1 - DB.settings.taxReservePct / 100) / 12)}</div></div></div>`;
+}
+
+/* ============================== EINSTELLUNGEN ============================== */
+VIEWS.einstellungen = {
+  html(){
+    const s = DB.settings;
+    return `<div class="toolbar"><h1>Einstellungen</h1></div><div class="grid">
+    ${card('Verbindung', '', `<div class="settings-grid">
+      <div>Modus</div><div>${BRIDGE ? `<span class="chip"><i style="background:${css('--good')}"></i>✓ Bridge aktiv</span> <span class="muted small">Daten werden in <code>data.json</code> gespeichert, tägliche Backups im Ordner <code>backups/</code>.</span>` : `<span class="chip"><i style="background:${css('--warn')}"></i>Offline</span> <span class="muted small">Starte <code>Finanz-Dashboard starten</code> (Mac: .command, Windows: .bat), dann öffnet sich das Dashboard unter <code>http://localhost:8765</code>.</span>`}</div>
+      <div>sevdesk-API-Token</div><div class="row"><input type="password" id="setToken" placeholder="${BRIDGE_INFO.tokenFromEnv ? 'aus Umgebungsvariable SEVDESK_TOKEN' : '32-stelliger Token'}" value="${esc(s.sevdeskToken)}" style="width:320px" ${BRIDGE ? '' : 'disabled'}><button class="btn" data-act="saveToken" ${BRIDGE ? '' : 'disabled'}>Speichern & testen</button></div>
+      <div></div><div class="muted small">Zu finden in sevdesk unter Einstellungen → Benutzer → dein Benutzer → API-Token. Das Dashboard liest nur (keine Buchungen, keine Änderungen). Der Token liegt nur lokal in <code>data.json</code> und wird beim Export nicht mitgenommen.</div>
+      <div>Daten laden für</div><div><select id="setYears">${[1,2,3,5].map(n => `<option value="${n}" ${s.syncYears == n ? 'selected' : ''}>${n === 1 ? 'aktuelles Jahr' : 'die letzten ' + n + ' Jahre'}</option>`).join('')}</select></div>
+      <div>Letzte Synchronisation</div><div>${DB.sevdesk ? fmtDT(DB.sevdesk.fetchedAt) + ` · ${DB.sevdesk.invoices.length} Rechnungen, ${DB.sevdesk.vouchers.length} Belege, ${(DB.sevdesk.bank || []).length} Bankkonten` : 'noch nie'} ${BRIDGE ? '<button class="btn small" data-act="sync">Jetzt synchronisieren</button>' : ''}</div>
+    </div>`, 'c12')}
+    ${card('Firma & Steuern', '', `<div class="settings-grid">
+      <div>Firmenname</div><div><input type="text" id="setFirm" value="${esc(s.firmName)}"></div>
+      <div>Steuerrücklage</div><div class="row"><input type="number" id="setTax" min="0" max="60" value="${s.taxReservePct}" style="width:80px"> <span class="muted small">% vom Gewinn (Einkommensteuer, Soli, ggf. Gewerbesteuer; grob 25–40 %)</span></div>
+      <div>Kleinunternehmer (§ 19 UStG)</div><div><input type="checkbox" id="setKU" ${s.kleinunternehmer ? 'checked' : ''}></div>
+      <div>Notgroschen-Ziel</div><div class="row"><input type="number" id="setEm" min="1" max="24" value="${s.emergencyMonths}" style="width:80px"> <span class="muted small">Monate private Ausgaben</span></div>
+    </div><p class="muted small">Hinweis: Rücklage und USt-Zahllast sind Schätzungen zur Orientierung und ersetzen keine Steuerberatung.</p>`, 'c6')}
+    ${card('Darstellung', '', `<div class="settings-grid">
+      <div>Farbschema</div><div><select id="setTheme">${[['auto','wie System'],['light','hell'],['dark','dunkel']].map(([k, l]) => `<option value="${k}" ${s.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div>Beträge beim Start verbergen</div><div><input type="checkbox" id="setPriv" ${s.privacyDefault ? 'checked' : ''}></div>
+    </div>`, 'c6')}
+    ${card('Daten', 'Sicherung, Umzug, Neustart', `<div class="row">
+      <button class="btn" data-act="export">Export (JSON)</button>
+      <label class="btn">Import (JSON)<input type="file" id="impFile" accept="application/json,.json" hidden></label>
+      <button class="btn" data-act="exportCsv">Investments als CSV</button>
+      <button class="btn" data-act="demo">Demo-Daten laden</button>
+      <button class="btn danger" data-act="wipe">Alle Daten löschen</button>
+    </div><p class="muted small">Der Export enthält alle Konten, Investments, Budget, Verlauf und den letzten sevdesk-Stand – aber nicht den API-Token.</p>`, 'c12')}
+    </div>`;
+  },
+  after(){
+    const s = DB.settings;
+    const bind = (id, ev, fn) => $('#' + id)?.addEventListener(ev, fn);
+    bind('setFirm', 'change', e => { s.firmName = e.target.value; save(); });
+    bind('setTax', 'change', e => { s.taxReservePct = Math.max(0, Math.min(60, parseNum(e.target.value))); save(); });
+    bind('setKU', 'change', e => { s.kleinunternehmer = e.target.checked; save(); });
+    bind('setEm', 'change', e => { s.emergencyMonths = Math.max(1, parseNum(e.target.value)); save(); });
+    bind('setTheme', 'change', e => { s.theme = e.target.value; applyTheme(); save(); route(); });
+    bind('setPriv', 'change', e => { s.privacyDefault = e.target.checked; save(); });
+    bind('setYears', 'change', e => { s.syncYears = +e.target.value; save(); });
+    bind('impFile', 'change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const data = JSON.parse(await f.text()); if (!data.version) throw new Error('Keine Dashboard-Datei'); const tok = DB.settings.sevdeskToken; load(data); DB.settings.sevdeskToken = tok; await save(true); toast('Import erfolgreich'); route(); }
+      catch (err) { toast('Import fehlgeschlagen: ' + err.message); }
+    });
+  }
+};
+
+/* ------------------------------ Dialoge ------------------------------ */
+function openDialog(title, fields, obj, onSave, onDelete, extra){
+  const f = $('#dlgForm');
+  f.innerHTML = `<h3>${esc(title)}</h3><div class="fields">${fields.map(fd => {
+    const v = obj[fd.key] ?? fd.def ?? '';
+    const cls = fd.full ? 'full' : '';
+    if (fd.type === 'select') return `<label class="${cls}">${fd.label}<select name="${fd.key}">${fd.options.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
+    if (fd.type === 'checkbox') return `<label class="${cls}" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${fd.key}" ${v ? 'checked' : ''} style="width:auto">${fd.label}</label>`;
+    const val = fd.type === 'num' ? (v === '' ? '' : String(v).replace('.', ',')) : v;
+    return `<label class="${cls}">${fd.label}<input type="${fd.type === 'date' ? 'date' : 'text'}" ${fd.type === 'num' ? 'inputmode="decimal"' : ''} name="${fd.key}" value="${esc(val)}" ${fd.req ? 'required' : ''} placeholder="${esc(fd.ph || '')}">${fd.hint ? `<span class="hint">${fd.hint}</span>` : ''}</label>`;
+  }).join('')}${extra || ''}</div>
+  <div class="dlg-actions">${onDelete ? '<button type="button" class="btn danger" id="dlgDel">Löschen</button><span class="spacer" style="flex:1"></span>' : ''}<button type="button" class="btn" id="dlgCancel">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>`;
+  const dlg = $('#dlg');
+  $('#dlgCancel').onclick = () => dlg.close();
+  if (onDelete) $('#dlgDel').onclick = () => { if (confirm('Wirklich löschen?')) { onDelete(); dlg.close(); save(); route(); } };
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const out = {};
+    fields.forEach(fd => { const el = f.elements[fd.key]; out[fd.key] = fd.type === 'checkbox' ? el.checked : fd.type === 'num' ? parseNum(el.value) : el.value.trim(); });
+    onSave(out); dlg.close(); save(); route();
+  };
+  dlg.showModal();
+  return f;
+}
+function accountDialog(acc, area){
+  const isNew = !acc; acc = acc || {area, type:'Girokonto', updated: todayISO()};
+  openDialog(isNew ? 'Konto anlegen' : 'Konto bearbeiten', [
+    {key:'name', label:'Name', req:true, full:true, ph:'z. B. Girokonto Sparkasse'},
+    {key:'type', label:'Art', type:'select', options:ACC_TYPES},
+    {key:'area', label:'Bereich', type:'select', options:Object.entries(AREAS)},
+    {key:'balance', label:'Saldo in €', type:'num', hint:'Bei Krediten die offene Restschuld als positive Zahl'},
+    {key:'updated', label:'Stand vom', type:'date', def: todayISO()},
+    {key:'note', label:'Notiz', full:true},
+  ], acc, v => { Object.assign(acc, v); if (isNew) { acc.id = uid(); DB.accounts.push(acc); } }, isNew ? null : () => { DB.accounts = DB.accounts.filter(a => a !== acc); });
+  const bal = $('#dlgForm').elements.balance; bal.addEventListener('input', () => { $('#dlgForm').elements.updated.value = todayISO(); });
+}
+function budgetDialog(b){
+  const isNew = !b; b = b || {kind:'ausgabe', category:'Wohnen', interval:'monatlich'};
+  openDialog(isNew ? 'Einnahme / Ausgabe anlegen' : 'Eintrag bearbeiten', [
+    {key:'name', label:'Bezeichnung', req:true, full:true, ph:'z. B. Miete, Unternehmerlohn, KV'},
+    {key:'kind', label:'Art', type:'select', options:[['einnahme','Einnahme'], ['ausgabe','Ausgabe']]},
+    {key:'category', label:'Kategorie', type:'select', options:BUDGET_CATS},
+    {key:'amount', label:'Betrag in €', type:'num', req:true},
+    {key:'interval', label:'Intervall', type:'select', options:Object.keys(INTERVALS)},
+  ], b, v => { Object.assign(b, v); if (b.kind === 'einnahme') b.category = 'Einkommen'; if (isNew) { b.id = uid(); DB.budget.push(b); } }, isNew ? null : () => { DB.budget = DB.budget.filter(x => x !== b); });
+}
+function invDialog(inv){
+  const isNew = !inv; inv = inv || {type:'ETF', area:'privat', auto:true};
+  const f = openDialog(isNew ? 'Position anlegen' : 'Position bearbeiten', [
+    {key:'name', label:'Name', req:true, full:true, ph:'z. B. iShares Core MSCI World'},
+    {key:'type', label:'Anlageklasse', type:'select', options:INV_TYPES},
+    {key:'area', label:'Bereich', type:'select', options:Object.entries(AREAS)},
+    {key:'isin', label:'ISIN / WKN / Name zum Suchen', ph:'z. B. IE00B4L5Y983'},
+    {key:'symbol', label:'Kurs-Symbol (Yahoo)', ph:'EUNL.DE, AAPL, BTC-EUR', hint:'Leer lassen für manuelle Bewertung'},
+    {key:'qty', label:'Stück / Anteile', type:'num', req:true, def:1},
+    {key:'buyPrice', label:'Einstandskurs € je Stück', type:'num', hint:'Durchschnittlicher Kaufkurs inkl. Gebühren'},
+    {key:'price', label:'Aktueller Kurs € (manuell)', type:'num', hint:'Wird bei automatischen Kursen überschrieben'},
+    {key:'savingsPlan', label:'Sparplan € / Monat', type:'num', def:0},
+    {key:'cgId', label:'CoinGecko-ID (optional)', ph:'z. B. bitcoin', hint:'Alternative für Coins, die Yahoo nicht kennt'},
+    {key:'auto', label:'Kurs automatisch aktualisieren', type:'checkbox', full:true, def:true},
+  ], inv, v => {
+    if (v.price === 0 && inv.price == null) v.price = null; Object.assign(inv, v);
+    if (!inv.symbol && !inv.cgId) inv.auto = false;
+    if (isNew) { inv.id = uid(); DB.investments.push(inv); if (inv.auto && BRIDGE) setTimeout(() => updatePrices([inv]), 50); }
+  }, isNew ? null : () => { DB.investments = DB.investments.filter(x => x !== inv); },
+  `<div class="full" style="grid-column:span 2"><button type="button" class="btn small" id="symSearch" ${BRIDGE ? '' : 'disabled title="Nur mit Bridge"'}>Symbol über ISIN/Name suchen</button></div><div class="search-results" id="symRes"></div>`);
+  $('#symSearch').onclick = async () => {
+    const q = f.elements.isin.value.trim() || f.elements.name.value.trim(); if (!q) return toast('ISIN oder Name eingeben');
+    $('#symRes').innerHTML = '<span class="muted small">Suche …</span>';
+    try {
+      const r = await api('/api/search?q=' + encodeURIComponent(q));
+      if (!r.results.length) { $('#symRes').innerHTML = '<span class="muted small">Nichts gefunden. Tipp: Symbol direkt bei finance.yahoo.com nachschlagen.</span>'; return; }
+      $('#symRes').innerHTML = r.results.map(x => `<button type="button" data-s="${esc(x.symbol)}" data-n="${esc(x.name)}"><b>${esc(x.symbol)}</b> · ${esc(x.name)} <span class="muted">(${esc(x.exchange)}, ${esc(x.type)})</span></button>`).join('');
+      $$('#symRes button').forEach(bt => bt.onclick = () => { f.elements.symbol.value = bt.dataset.s; if (!f.elements.name.value) f.elements.name.value = bt.dataset.n; f.elements.auto.checked = true; $('#symRes').innerHTML = `<span class="muted small">Übernommen: ${esc(bt.dataset.s)}</span>`; });
+    } catch (e) { $('#symRes').innerHTML = `<span class="muted small">Fehler: ${esc(e.message)}</span>`; }
+  };
+}
+
+/* ------------------------------ Automatik ------------------------------ */
+async function updatePrices(only){
+  if (!BRIDGE) return toast('Automatische Kurse brauchen die gestartete Bridge.');
+  const list = (only || DB.investments).filter(i => i.auto && (i.symbol || i.cgId));
+  if (!list.length) return;
+  const fx = {EUR: 1}; const errs = [];
+  const getFx = async cur => { if (fx[cur] == null) { const q = await api(`/api/quote?symbol=EUR${cur}=X&range=5d`); fx[cur] = q.price; } return fx[cur]; };
+  const cg = list.filter(i => !i.symbol && i.cgId);
+  if (cg.length) { try { const r = await api('/api/crypto?ids=' + encodeURIComponent(cg.map(i => i.cgId.toLowerCase()).join(','))); cg.forEach(i => { const p = r[i.cgId.toLowerCase()]; if (p && p.eur != null) { i.price = p.eur; i.priceCur = 'EUR'; i.priceOrig = p.eur; i.change1d = (p.eur_24h_change || 0) / 100; i.priceDate = new Date().toISOString(); } else errs.push(i.name); }); } catch (e) { errs.push('CoinGecko'); } }
+  await Promise.all(list.filter(i => i.symbol).map(async i => {
+    try {
+      const q = await api(`/api/quote?symbol=${encodeURIComponent(i.symbol)}&range=1y`);
+      let cur = q.currency || 'EUR', div = 1;
+      if (cur === 'GBp' || cur === 'GBX') { cur = 'GBP'; div = 100; } if (cur === 'ZAc') { cur = 'ZAR'; div = 100; } if (cur === 'ILA') { cur = 'ILS'; div = 100; }
+      const rate = await getFx(cur);
+      const conv = p => p / div / rate;
+      i.priceOrig = q.price / div; i.priceCur = cur; i.price = conv(q.price); i.priceDate = new Date().toISOString();
+      const h = q.history || [];
+      if (h.length > 1) { const prev = h[h.length - 2][1]; i.change1d = (q.price - prev) / prev; }
+      const weeks = {}; h.forEach(([t, c]) => { const d = new Date(t * 1000); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); weeks[isoDate(mon)] = conv(c); });
+      i.hist = Object.entries(weeks).sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => [d, +v.toFixed(4)]);
+      if (!i.name) i.name = q.name;
+    } catch (e) { errs.push(i.name || i.symbol); }
+  }));
+  DB.lastPriceUpdate = new Date().toISOString();
+  await save(true);
+  toast(errs.length ? `Kurse aktualisiert – Probleme bei: ${errs.join(', ')}` : 'Kurse aktualisiert');
+  route();
+}
+
+async function sevAll(path, params){
+  const out = []; const limit = 500;
+  for (let offset = 0; offset < 50000; offset += limit) {
+    const qs = new URLSearchParams({...params, limit, offset});
+    const j = await api(`/api/sevdesk/${path}?${qs}`);
+    const objs = Array.isArray(j.objects) ? j.objects : [];
+    out.push(...objs); if (objs.length < limit) break;
+  }
+  return out;
+}
+const d10 = s => s ? String(s).slice(0, 10) : null;
+const contactName = c => c ? (c.name || [c.surename, c.familyname].filter(Boolean).join(' ') || ('Kontakt ' + (c.id || ''))) : '';
+let syncing = false;
+async function sevSync(){
+  if (!BRIDGE) return toast('sevdesk braucht die gestartete Bridge.');
+  if (syncing) return; syncing = true; toast('sevdesk wird synchronisiert …', 60000);
+  try {
+    const y0 = new Date().getFullYear() - (DB.settings.syncYears - 1);
+    const startTs = Math.floor(new Date(y0, 0, 1).getTime() / 1000);
+    const rawInv = await sevAll('Invoice', {embed:'contact', startDate:startTs});
+    const rawVou = await sevAll('Voucher', {embed:'supplier', startDate:startTs});
+    const from = y0 + '-01-01';
+    const invoices = rawInv.map(i => { const date = d10(i.invoiceDate); const ttp = parseInt(i.timeToPay) || 14; const due = date ? isoDate(new Date(new Date(date + 'T12:00').getTime() + ttp * 864e5)) : null;
+      return {id:i.id, nr:i.invoiceNumber || '', date, due, status: +i.status, net: +i.sumNet || 0, gross: +i.sumGross || 0, tax: +i.sumTax || 0, payDate: d10(i.payDate), customer: contactName(i.contact) || i.addressName || '', type: i.invoiceType}; })
+      .filter(i => i.date && i.date >= from);
+    let cats = {};
+    try {
+      const pos = await sevAll('VoucherPos', {embed:'accountDatev,accountingType'});
+      pos.forEach(p => { const vid = p.voucher && p.voucher.id; if (!vid) return; const name = (p.accountDatev && p.accountDatev.name) || (p.accountingType && p.accountingType.name); if (!name) return; const amt = Math.abs(+p.sumNet || 0); if (!cats[vid] || amt > cats[vid].amt) cats[vid] = {name, amt}; });
+    } catch (e) { console.warn('VoucherPos', e); }
+    const vouchers = rawVou.map(v => ({id:v.id, date: d10(v.voucherDate), status: +v.status, net: +v.sumNet || 0, gross: +v.sumGross || 0, tax: +v.sumTax || 0, cd: v.creditDebit, payDate: d10(v.payDate), supplier: contactName(v.supplier) || v.supplierName || '', category: cats[v.id] ? cats[v.id].name : '', desc: v.description || ''}))
+      .filter(v => v.date && v.date >= from);
+    let bank = [];
+    try {
+      const accs = await sevAll('CheckAccount', {});
+      for (const a of accs.filter(a => String(a.status) !== '0')) {
+        let bal = 0; try { const r = await api(`/api/sevdesk/CheckAccount/${a.id}/getBalanceAtDate?date=${todayISO()}`); bal = parseFloat(r.objects) || 0; } catch {}
+        bank.push({id:a.id, name:a.name || 'Konto', balance:bal});
+      }
+    } catch (e) { console.warn('CheckAccount', e); }
+    DB.sevdesk = {fetchedAt: new Date().toISOString(), invoices, vouchers, bank};
+    if (DB.demo) DB.demo = false;
+    await save(true);
+    toast(`sevdesk: ${invoices.length} Rechnungen, ${vouchers.length} Belege, ${bank.length} Konten geladen`);
+  } catch (e) { toast('sevdesk-Fehler: ' + e.message, 6000); }
+  finally { syncing = false; route(); }
+}
+async function autoRefresh(){
+  const stale = (iso, h) => !iso || (Date.now() - new Date(iso)) > h * 36e5;
+  if (BRIDGE_INFO.sevdeskToken && !DB.demo && stale(DB.sevdesk && DB.sevdesk.fetchedAt, 4)) await sevSync();
+  if (DB.investments.some(i => i.auto) && stale(DB.lastPriceUpdate, 2)) await updatePrices();
+  save();
+}
+
+/* ------------------------------ Aktionen ------------------------------ */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, id = t.dataset.id;
+  if (a === 'addAccount') accountDialog(null, t.dataset.area);
+  if (a === 'editAccount') accountDialog(DB.accounts.find(x => x.id === id));
+  if (a === 'addBudget') budgetDialog(null);
+  if (a === 'editBudget') budgetDialog(DB.budget.find(x => x.id === id));
+  if (a === 'addInv') invDialog(null);
+  if (a === 'editInv') invDialog(DB.investments.find(x => x.id === id));
+  if (a === 'prices') updatePrices();
+  if (a === 'sync') sevSync();
+  if (a === 'saveToken') {
+    DB.settings.sevdeskToken = $('#setToken').value.trim(); await save(true);
+    try { BRIDGE_INFO = await api('/api/ping'); await api('/api/sevdesk/CheckAccount?limit=1'); toast('Token funktioniert – lade Daten …'); sevSync(); }
+    catch (err) { toast('Token-Test fehlgeschlagen: ' + err.message, 6000); }
+  }
+  if (a === 'export') download(`finanz-dashboard-${todayISO()}.json`, JSON.stringify({...DB, settings:{...DB.settings, sevdeskToken:''}}, null, 1), 'application/json');
+  if (a === 'exportCsv') {
+    const rows = [['Name','Typ','Bereich','ISIN','Symbol','Stück','Einstand €','Kurs €','Wert €','G/V €']].concat(DB.investments.map(i => [i.name, i.type, AREAS[i.area], i.isin || '', i.symbol || '', i.qty, i.buyPrice || 0, invPrice(i), invValue(i).toFixed(2), (invValue(i) - invCost(i)).toFixed(2)]));
+    download(`investments-${todayISO()}.csv`, '﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""').replace(/^(\d+)\.(\d+)$/, '$1,$2')}"`).join(';')).join('\n'), 'text/csv');
+  }
+  if (a === 'demo') { if (DB.accounts.length || DB.investments.length || DB.sevdesk) { if (!confirm('Vorhandene Daten werden durch Demo-Daten ersetzt. Vorher exportieren? (Abbrechen = nicht ersetzen)')) return; } loadDemo(); }
+  if (a === 'clearDemo' || a === 'wipe') {
+    if (a === 'wipe' && !confirm('Wirklich ALLE Daten löschen? (Backups der Bridge bleiben erhalten)')) return;
+    const keep = DB.settings; DB = defaultDB(); DB.settings = {...keep}; await save(true); route(); toast('Daten gelöscht');
+  }
+});
+$('#btnRefresh').addEventListener('click', async () => { if (!BRIDGE) return toast('Aktualisieren braucht die gestartete Bridge (siehe README).'); if (BRIDGE_INFO.sevdeskToken && !DB.demo) await sevSync(); await updatePrices(); });
+$('#btnPrivacy').addEventListener('click', () => { document.body.classList.toggle('privacy'); $('#btnPrivacy').textContent = document.body.classList.contains('privacy') ? 'Zeigen' : 'Verbergen'; });
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+/* ------------------------------ Demo-Daten ------------------------------ */
+function loadDemo(){
+  const keep = DB.settings; DB = defaultDB(); DB.settings = {...keep}; DB.demo = true;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const now = new Date(), y = now.getFullYear();
+  const customers = ['Praxis Lindenhof','Studio Morgenrot','M. Beispiel','Kunde Nord GmbH','A. Muster','Verein Lichtblick','J. Sommer','Team Harmonie'];
+  const invoices = [], vouchers = [];
+  let nr = 1;
+  for (let m = 0; m < 24; m++) {
+    const d0 = new Date(y - 1, m, 1); if (d0 > now) break;
+    const n = 6 + Math.floor(rnd() * 6) + (m % 12 >= 9 ? 3 : 0);
+    for (let k = 0; k < n; k++) {
+      const day = 1 + Math.floor(rnd() * 27); const date = isoDate(new Date(d0.getFullYear(), d0.getMonth(), day)); if (date > todayISO()) continue;
+      const net = Math.round((300 + rnd() * 1400) * (m >= 12 ? 1.12 : 1)); const daysOld = daysBetween(date, todayISO());
+      const paid = daysOld > 30 || rnd() < 0.4; const payDate = paid ? isoDate(new Date(new Date(date).getTime() + (5 + rnd() * 25) * 864e5)) : null;
+      invoices.push({id: 'd' + nr, nr: 'RE-' + (y - 1 + Math.floor(m / 12)) + '-' + String(nr++).padStart(4, '0'), date, due: isoDate(new Date(new Date(date).getTime() + 14 * 864e5)), status: paid && payDate <= todayISO() ? 1000 : 200, net, gross: Math.round(net * 1.19 * 100) / 100, tax: Math.round(net * .19 * 100) / 100, payDate: payDate && payDate <= todayISO() ? payDate : null, customer: customers[Math.floor(Math.pow(rnd(), 1.6) * customers.length)], type:'RE'});
+    }
+    const costs = [['Raummiete', 1450, 'Miete und Pacht'], ['Software & Abos', 120 + rnd() * 80, 'EDV-Kosten'], ['Werbung', 150 + rnd() * 500, 'Werbekosten'], ['Fortbildung', rnd() < .3 ? 400 + rnd() * 900 : 0, 'Fortbildungskosten'], ['Material', 80 + rnd() * 220, 'Bürobedarf'], ['Versicherung', m % 12 === 0 ? 900 : 0, 'Versicherungen'], ['Telefon & Internet', 65, 'Telefon'], ['Reisekosten', rnd() < .4 ? 120 + rnd() * 300 : 0, 'Reisekosten']];
+    costs.forEach(([desc, amt, cat]) => { if (!amt) return; const date = isoDate(new Date(d0.getFullYear(), d0.getMonth(), 3 + Math.floor(rnd() * 20))); if (date > todayISO()) return; const net = Math.round(amt); const recent = daysBetween(date, todayISO()) < 12; vouchers.push({id: 'v' + vouchers.length, date, status: recent && rnd() < .5 ? 100 : 1000, net, gross: Math.round(net * 1.19 * 100) / 100, tax: Math.round(net * .19 * 100) / 100, cd:'D', payDate: recent ? null : date, supplier: desc, category: cat, desc}); });
+  }
+  DB.sevdesk = {fetchedAt: new Date().toISOString(), invoices, vouchers, bank:[{id:1, name:'Geschäftskonto', balance:18420.55}, {id:2, name:'PayPal', balance:1260.10}]};
+  DB.accounts = [
+    {id:uid(), area:'privat', name:'Girokonto', type:'Girokonto', balance:4280, updated:todayISO()},
+    {id:uid(), area:'privat', name:'Tagesgeld', type:'Tagesgeld', balance:15500, updated:todayISO()},
+    {id:uid(), area:'privat', name:'Bargeld', type:'Bargeld', balance:350, updated:isoDate(new Date(Date.now() - 50 * 864e5))},
+    {id:uid(), area:'firma', name:'Steuerrücklage (Tagesgeld)', type:'Steuerrücklage', balance:9000, updated:todayISO()},
+    {id:uid(), area:'privat', name:'Autokredit', type:'Kredit / Darlehen', balance:6200, updated:todayISO()},
+  ];
+  DB.investments = [
+    {id:uid(), name:'iShares Core MSCI World', type:'ETF', area:'privat', isin:'IE00B4L5Y983', symbol:'EUNL.DE', qty:310, buyPrice:78.4, price:104.2, auto:true, savingsPlan:400},
+    {id:uid(), name:'Vanguard FTSE All-World', type:'ETF', area:'privat', isin:'IE00BK5BQT80', symbol:'VWCE.DE', qty:85, buyPrice:101.5, price:136.8, auto:true, savingsPlan:150},
+    {id:uid(), name:'Bitcoin', type:'Krypto', area:'privat', symbol:'BTC-EUR', qty:0.12, buyPrice:38000, price:85000, auto:true, savingsPlan:50},
+    {id:uid(), name:'Xetra-Gold', type:'Edelmetall', area:'privat', isin:'DE000A0S9GB0', symbol:'4GLD.DE', qty:40, buyPrice:61, price:88, auto:true, savingsPlan:0},
+    {id:uid(), name:'Rürup-Rente', type:'Altersvorsorge', area:'privat', qty:1, buyPrice:21000, price:23400, auto:false, savingsPlan:200},
+    {id:uid(), name:'Geldmarkt-ETF (Firma)', type:'ETF', area:'firma', isin:'LU0290358497', symbol:'XEON.DE', qty:95, buyPrice:142.1, price:148.3, auto:true, savingsPlan:0},
+  ];
+  DB.budget = [
+    {id:uid(), name:'Unternehmerlohn / Entnahme', kind:'einnahme', category:'Einkommen', amount:4800, interval:'monatlich'},
+    {id:uid(), name:'Miete Wohnung', kind:'ausgabe', category:'Wohnen', amount:1250, interval:'monatlich'},
+    {id:uid(), name:'Nebenkosten & Strom', kind:'ausgabe', category:'Wohnen', amount:240, interval:'monatlich'},
+    {id:uid(), name:'Krankenversicherung', kind:'ausgabe', category:'Versicherungen', amount:610, interval:'monatlich'},
+    {id:uid(), name:'Haftpflicht & Hausrat', kind:'ausgabe', category:'Versicherungen', amount:280, interval:'jährlich'},
+    {id:uid(), name:'Lebensmittel', kind:'ausgabe', category:'Lebensmittel', amount:520, interval:'monatlich'},
+    {id:uid(), name:'Auto (Rate, Sprit, Versicherung)', kind:'ausgabe', category:'Mobilität', amount:430, interval:'monatlich'},
+    {id:uid(), name:'Streaming, Handy, Software', kind:'ausgabe', category:'Abos & Verträge', amount:85, interval:'monatlich'},
+    {id:uid(), name:'Urlaub', kind:'ausgabe', category:'Freizeit & Reisen', amount:3000, interval:'jährlich'},
+    {id:uid(), name:'Freizeit & Essen gehen', kind:'ausgabe', category:'Freizeit & Reisen', amount:250, interval:'monatlich'},
+    {id:uid(), name:'ETF-Sparpläne', kind:'ausgabe', category:'Sparen & Investieren', amount:600, interval:'monatlich'},
+  ];
+  const T = totals(); DB.snapshots = [];
+  for (let d = 180; d >= 1; d--) { const f = 1 - d * 0.00065 + Math.sin(d / 9) * 0.012; DB.snapshots.push({date: isoDate(new Date(Date.now() - d * 864e5)), privat: Math.round(T.privat.net * (f - 0.01)), firma: Math.round(T.firma.net * (f + 0.004 * Math.cos(d / 5))), invest: Math.round(T.invest * f), total: 0}); }
+  DB.snapshots.forEach(s => s.total = s.privat + s.firma);
+  DB.lastPriceUpdate = null;
+  save(true).then(() => { toast('Demo-Daten geladen'); location.hash = '#uebersicht'; route(); });
+}
+
+boot();
+</script>
+</body>
+</html>
