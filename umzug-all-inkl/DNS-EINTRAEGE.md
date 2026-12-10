@@ -30,7 +30,7 @@ Angelegt werden sie **sofort**, nachdem die Domain umgezogen ist (oder schon vor
 | *(leer)* | `brevo-code:b6b2db723ec6e97eb09ddfb980fd6c47` | Brevo-Domain-Bestätigung |
 | *(leer)* | `google-site-verification=Fox4zfn0WQaJfPEN8lJPicUE9LMIWZ3CDVKoy4wJ5Ls` | Google-Bestätigung (Search Console/Workspace) |
 | *(leer)* | `google-site-verification=DBw67mPRV7L2oTUUPevsd1iJabErwplXBxS5opgGnFU` | Google-Bestätigung (Search Console/Workspace) |
-| `google._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsaJtOGkKBR3I/O24jDKRKRNubrWR4M359qWmAM7edPMolzWafsScPoeZZ77ma…` **(abgeschnitten!)** | DKIM Google Workspace |
+| `google._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsaJtOGkKBR3I/O24jDKRKRNubrWR4M359qWmAM7edPMolzWafsScPoeZZ77ma9njkFOzOtDztj5XSAZT0sKTxUbJvhAsm4jWu8J3Pw0UKI0Hi1ZhsuoOoec9BaMpseBvaIgCWuvVV7Dz5JrBQr/dM/owRcPcXLcjLa2+5RW5PbDM90DD4q3Da/2dQ7WoqcB55LrLw+fJ/G0YX2X8DTpG8j5YF2JIN9nCczLmfCP3RZSmiz4U+qMm1VIw9GX8u4DsYIlOsMSl8IzFiggDeF0JwWUJj0XJT9Bl7tIJM28GU6rSsV60HYQ8pRhjsPHQ7I6tuOsdhLlLwFzu77meaGzIrwIDAQAB` | DKIM Google Workspace (2048 Bit) |
 | `mail._domainkey` | `k=rsa;p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDeMVlzrCa3T14JsNY0IRv5/2V1/v2itlviLQBwXsa7shBD6TrBkswsFUToPyMRWC9tbR/5ey0nRBH0ZVxp+IsmTxid2Y2z+FApQ6ra2VsXfbJP3HE6wAO0YTVEJt1TmeczhEd2Jiz/fcabIlSgXEdSpTYJhb0ct0VJRxcg4c8c7wIDAQAB` | DKIM (alter Brevo/Sendinblue-Schlüssel) |
 
 **Woher die DKIM-Schlüssel sauber kopieren:**
