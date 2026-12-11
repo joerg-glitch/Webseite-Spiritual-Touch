@@ -85,4 +85,20 @@ const rep = ctx.buildSummary_({
 assert.ok(rep.includes('Echtlauf') && rep.includes('NEUE ENTWÜRFE: 1') && rep.includes('AUSGELASSEN') && rep.includes('Coaching'));
 assert.ok(ctx.buildSummary_({ dryRun: true, rooms: [], created: [], skipped: [], ignored: [], errors: ['x'] }, 'Europe/Berlin').includes('PROBELAUF'));
 
+// Trustpilot-Satz in allen vier Vorlagen, Link nur auf dem Wort "Trustpilot"
+const TP = 'https://ch.trustpilot.com/review/www.spiritual-touch.de';
+for (const lang of ['de', 'en']) {
+  for (const couple of [false, true]) {
+    const mm = ctx.buildMail_({ lang, couple, names: ['Anna'] });
+    const plain = ctx.toPlain_(mm.paragraphs);
+    const html = ctx.toHtml_(mm.paragraphs, 'SIG');
+    assert.ok(plain.includes('Trustpilot (' + TP + ')'), lang + couple + ' plain');
+    assert.ok(html.includes('<a href="' + TP + '">Trustpilot</a>'), lang + couple + ' html');
+    assert.strictEqual((html.match(/<a href/g) || []).length, 1);
+    assert.ok(!plain.includes('[') && !html.includes('](')); // keine Markdown-Reste
+  }
+}
+assert.ok(ctx.toPlain_(ctx.buildMail_({ lang: 'de', couple: false, names: ['Anna'] }).paragraphs).includes('wenn Du Deine Erfahrung auf Trustpilot'));
+assert.ok(ctx.toPlain_(ctx.buildMail_({ lang: 'de', couple: true, names: ['Anna'] }).paragraphs).includes('wenn Ihr Eure Erfahrung auf Trustpilot'));
+
 console.log('ALLE TESTS OK');

@@ -106,6 +106,10 @@ dem Vornamen eindeutig ist; bei Unsicherheit, Doppelnamen oder fehlendem Namen:
 „Hallo <Vorname>,". Bei Paar beide Vornamen: „Liebe Anna, lieber Tom," bzw. bei
 Unsicherheit „Hallo Anna und Tom,". Englisch: „Dear <Vorname>," / „Dear Anna and Tom,".
 
+**Trustpilot-Link:** In jeder Vorlage ist das Wort „Trustpilot" im `htmlBody` ein Link auf
+`https://ch.trustpilot.com/review/www.spiritual-touch.de` (`<a href="…">Trustpilot</a>`); im Klartext-`body` steht
+dahinter „Trustpilot (https://ch.trustpilot.com/review/www.spiritual-touch.de)".
+
 Den Wortlaut nicht verändern, nichts hinzufügen (keine Details zum Termin,
 keine Masseur:innen-Namen, keine Preise).
 
@@ -120,6 +124,8 @@ Wir hoffen, der Termin klingt auf eine gute Weise in Dir nach.
 
 Wenn Du magst, teile gern mit uns, wie Du die Begegnung erlebt hast. Wir lesen wirklich gern Geschichten und Erlebnisse!
 Auch freuen wir uns über ehrliches Feedback, dadurch wachsen wir und schärfen unsere Wahrnehmung.
+
+Wir würden uns sehr freuen, wenn Du Deine Erfahrung auf Trustpilot teilst und viele Menschen inspirierst.
 
 Wir freuen uns auf ein Wiedersehen!
 
@@ -139,6 +145,8 @@ Wir hoffen, der Termin klingt auf eine gute Weise in Euch nach.
 Wenn Ihr mögt, teilt gern mit uns, wie Ihr die Begegnung erlebt habt. Wir lesen wirklich gern Geschichten und Erlebnisse!
 Auch freuen wir uns über ehrliches Feedback, dadurch wachsen wir und schärfen unsere Wahrnehmung.
 
+Wir würden uns sehr freuen, wenn Ihr Eure Erfahrung auf Trustpilot teilt und viele Menschen inspiriert.
+
 Wir freuen uns auf ein Wiedersehen mit Euch!
 
 Von Herzen
@@ -157,6 +165,8 @@ We hope the appointment continues to resonate with you in a good way.
 If you like, feel free to share how you experienced the encounter. We truly enjoy reading stories and experiences!
 We also welcome honest feedback – it helps us grow and sharpen our awareness.
 
+We would be very happy if you shared your experience on Trustpilot and inspired many people.
+
 We look forward to seeing you again!
 
 With all our hearts
@@ -174,6 +184,8 @@ We hope the appointment continues to resonate with you both in a good way.
 
 If you like, feel free to share how you experienced the encounter. We truly enjoy reading stories and experiences!
 We also welcome honest feedback – it helps us grow and sharpen our awareness.
+
+We would be very happy if you both shared your experience on Trustpilot and inspired many people.
 
 We look forward to seeing you both again!
 

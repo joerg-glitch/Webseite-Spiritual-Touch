@@ -73,6 +73,10 @@ var SIGNATURE_FALLBACK_HTML =
 
 // ---------- TEXTVORLAGEN ----------
 // Jede Vorlage: Betreff + Absätze (Zeilen eines Absatzes mit \n). {A} = Anrede.
+// Links im Text als [Linktext](https://…): im HTML-Entwurf klickbar, im Klartext
+// "Linktext (https://…)".
+
+var TRUSTPILOT_URL = 'https://ch.trustpilot.com/review/www.spiritual-touch.de';
 
 var TEMPLATES = {
   'de-single': {
@@ -82,6 +86,7 @@ var TEMPLATES = {
       'danke für Dein Vertrauen und Deine Offenheit, dass wir mit Dir ein berührendes Erlebnis teilen konnten.',
       'Wir hoffen, der Termin klingt auf eine gute Weise in Dir nach.',
       'Wenn Du magst, teile gern mit uns, wie Du die Begegnung erlebt hast. Wir lesen wirklich gern Geschichten und Erlebnisse!\nAuch freuen wir uns über ehrliches Feedback, dadurch wachsen wir und schärfen unsere Wahrnehmung.',
+      'Wir würden uns sehr freuen, wenn Du Deine Erfahrung auf [Trustpilot](' + TRUSTPILOT_URL + ') teilst und viele Menschen inspirierst.',
       'Wir freuen uns auf ein Wiedersehen!',
       'Von Herzen\nEva & Jörg',
     ],
@@ -93,6 +98,7 @@ var TEMPLATES = {
       'danke für Euer Vertrauen und Eure Offenheit, dass wir mit Euch ein berührendes Erlebnis teilen konnten.',
       'Wir hoffen, der Termin klingt auf eine gute Weise in Euch nach.',
       'Wenn Ihr mögt, teilt gern mit uns, wie Ihr die Begegnung erlebt habt. Wir lesen wirklich gern Geschichten und Erlebnisse!\nAuch freuen wir uns über ehrliches Feedback, dadurch wachsen wir und schärfen unsere Wahrnehmung.',
+      'Wir würden uns sehr freuen, wenn Ihr Eure Erfahrung auf [Trustpilot](' + TRUSTPILOT_URL + ') teilt und viele Menschen inspiriert.',
       'Wir freuen uns auf ein Wiedersehen mit Euch!',
       'Von Herzen\nEva & Jörg',
     ],
@@ -104,6 +110,7 @@ var TEMPLATES = {
       'thank you for your trust and openness, and for letting us share a touching experience with you.',
       'We hope the appointment continues to resonate with you in a good way.',
       'If you like, feel free to share how you experienced the encounter. We truly enjoy reading stories and experiences!\nWe also welcome honest feedback – it helps us grow and sharpen our awareness.',
+      'We would be very happy if you shared your experience on [Trustpilot](' + TRUSTPILOT_URL + ') and inspired many people.',
       'We look forward to seeing you again!',
       'With all our hearts\nEva & Jörg',
     ],
@@ -115,6 +122,7 @@ var TEMPLATES = {
       'thank you for your trust and openness, and for letting us share a touching experience with you both.',
       'We hope the appointment continues to resonate with you both in a good way.',
       'If you like, feel free to share how you experienced the encounter. We truly enjoy reading stories and experiences!\nWe also welcome honest feedback – it helps us grow and sharpen our awareness.',
+      'We would be very happy if you both shared your experience on [Trustpilot](' + TRUSTPILOT_URL + ') and inspired many people.',
       'We look forward to seeing you both again!',
       'With all our hearts\nEva & Jörg',
     ],
@@ -247,11 +255,15 @@ function escapeHtml_(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function toPlain_(paragraphs) { return paragraphs.join('\n\n'); }
+var LINK_REGEX_ = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+
+function toPlain_(paragraphs) {
+  return paragraphs.join('\n\n').replace(LINK_REGEX_, '$1 ($2)');
+}
 
 function toHtml_(paragraphs, signatureHtml) {
   var body = paragraphs.map(function (p) {
-    return '<p>' + escapeHtml_(p).replace(/\n/g, '<br>') + '</p>';
+    return '<p>' + escapeHtml_(p).replace(LINK_REGEX_, '<a href="$2">$1</a>').replace(/\n/g, '<br>') + '</p>';
   }).join('');
   return body + '<div>-- <br>' + signatureHtml + '</div>';
 }
