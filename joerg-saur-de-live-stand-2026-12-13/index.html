@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jörg Saur – Somatisches Coaching, Körperarbeit & Tantramassage | München</title>
+  <meta name="description" content="Jörg Saur – Somatischer Coach, Körperarbeiter und Ausbildungsleiter in München. Für Einzelpersonen, Paare, Firmen und alle, die tiefer gehen wollen." />
+  <meta property="og:title" content="Jörg Saur – Somatic Arts München" />
+  <meta property="og:description" content="Somatisches Coaching, intuitive Körperarbeit und Tantramassage Ausbildung in München." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.joerg-saur.de/" />
+  <meta property="og:image" content="https://somatic-arts.org/wp-content/uploads/2026/01/JoergEvabusiness-85-scaled.jpg" />
+  <meta name="robots" content="index, follow" />
+  <meta name="geo.region" content="DE-BY" />
+  <meta name="geo.placename" content="München" />
+  <link rel="canonical" href="https://www.joerg-saur.de/" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: 'AmsterdamFour';
+      src: url('amsterdam-four.ttf') format('truetype');
+    }
+  </style>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Jörg Saur",
+    "jobTitle": "Somatischer Coach & Körperarbeiter",
+    "url": "https://www.joerg-saur.de/",
+    "email": "joerg@somatic-arts.org",
+    "telephone": "+4915758098028",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Olschewskibogen 12",
+      "addressLocality": "München",
+      "postalCode": "80935",
+      "addressCountry": "DE"
+    },
+    "sameAs": [
+      "https://www.spiritual-touch.de",
+      "https://somatic-arts.org",
+      "https://www.deep-touch.eu"
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --ground:  #180B0B;
+      --crimson: #8B1A1A;
+      --gold:    #D4A87A;
+      --gold-l:  #E2BF9A;
+      --gold-d:  #B8916A;
+      --cream:   #FBF5EE;
+      --dim:     rgba(251,245,238,0.52);
+      --t:       0.6s cubic-bezier(0.22,1,0.36,1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--ground); color: var(--cream);
+      font-family: 'Lato', sans-serif; font-weight: 300;
+      line-height: 1.75; overflow-x: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; opacity: 0.28;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    h1,h2,h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; line-height: 1.1; }
+    h1 { font-size: clamp(3.2rem, 8vw, 7.5rem); }
+    h2 { font-size: clamp(2rem, 4.5vw, 4rem); }
+    h3 { font-size: clamp(1.3rem, 2.2vw, 1.9rem); }
+    .label { font-size: .67rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+    .gold { color: var(--gold); }
+    .italic { font-style: italic; }
+
+    .rev { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
+    .rev.in { opacity: 1; transform: none; }
+    .rev-l { opacity: 0; transform: translateX(-28px); transition: opacity .9s ease, transform .9s ease; }
+    .rev-l.in { opacity: 1; transform: none; }
+    .rev-r { opacity: 0; transform: translateX(28px); transition: opacity .9s ease, transform .9s ease; }
+    .rev-r.in { opacity: 1; transform: none; }
+    .d1{transition-delay:.1s} .d2{transition-delay:.22s} .d3{transition-delay:.36s} .d4{transition-delay:.5s}
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 1.5rem 4vw; display: flex; justify-content: space-between;
+      align-items: center; transition: background .5s, padding .4s;
+    }
+    nav.scrolled {
+      background: rgba(24,11,11,.94); backdrop-filter: blur(14px);
+      padding: 1rem 4vw; border-bottom: 1px solid rgba(212,168,122,.1);
+    }
+    .nav-brand { font-family: 'AmsterdamFour', cursive; font-size: 1.35rem; color: var(--cream); letter-spacing: .02em; }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a { font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; color: var(--dim); transition: color .3s; }
+    .nav-links a:hover { color: var(--gold); }
+    .nav-cta {
+      font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+      color: #180B0B; background: var(--gold); padding: .6rem 1.4rem;
+      border-radius: 2px; transition: background .3s, transform .3s;
+    }
+    .nav-cta:hover { background: var(--gold-l); transform: translateY(-1px); }
+    @media(max-width:768px){ .nav-links { display: none; } }
+
+    /* HERO */
+    #hero {
+      position: relative; min-height: 100svh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+    @media(max-width:768px){ #hero { grid-template-columns: 1fr; } }
+
+    .hero-photo-col {
+      position: relative; overflow: hidden;
+    }
+    .hero-photo-col img {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 15%;
+      filter: brightness(.85) saturate(.9);
+    }
+    .hero-photo-col::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to right, transparent 60%, var(--ground) 100%),
+                  linear-gradient(to top, var(--ground) 0%, transparent 30%);
+    }
+    @media(max-width:768px){
+      .hero-photo-col { min-height: 55vh; }
+      .hero-photo-col::after {
+        background: linear-gradient(to bottom, transparent 50%, var(--ground) 100%);
+      }
+    }
+
+    .hero-text-col {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 12vh 6vw 8vh 4vw;
+    }
+    @media(max-width:768px){
+      .hero-text-col {
+        padding: 4rem 5vw 6rem;
+        /* overlap on mobile */
+        margin-top: -8rem;
+      }
+    }
+
+    .hero-eyebrow { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; animation: fu 1s ease .3s both; }
+    .hero-ey-line { width: 38px; height: 1px; background: var(--gold); opacity: .7; }
+
+    .hero-name {
+      font-family: 'AmsterdamFour', cursive;
+      font-size: clamp(3.8rem, 6.5vw, 8rem);
+      color: var(--cream);
+      line-height: 1.3;
+      margin-top: 1rem;
+      margin-bottom: 3.5rem;
+      animation: fu 1s ease .5s both;
+    }
+
+    .hero-tagline {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.3rem, 2.5vw, 2rem);
+      font-style: italic;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      animation: fu 1s ease .65s both;
+      line-height: 1.3;
+    }
+
+    .hero-sub {
+      font-size: clamp(.95rem, 1.3vw, 1.05rem);
+      color: var(--dim); max-width: 420px;
+      margin-bottom: 3rem; line-height: 1.9;
+      animation: fu 1s ease .8s both;
+    }
+
+    .hero-actions { display: flex; gap: 1.4rem; flex-wrap: wrap; animation: fu 1s ease 1s both; }
+
+    .btn-p {
+      display: inline-flex; align-items: center; gap: .6rem;
+      background: var(--gold); color: #180B0B;
+      font-size: .73rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+      padding: 1rem 2rem; border-radius: 2px;
+      transition: background var(--t), transform var(--t), box-shadow var(--t);
+    }
+    .btn-p:hover { background: var(--gold-l); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(212,168,122,.22); }
+    .btn-p .arr { transition: transform .3s; }
+    .btn-p:hover .arr { transform: translateX(4px); }
+
+    .btn-g {
+      display: inline-flex; align-items: center; gap: .6rem;
+      background: transparent; color: var(--cream);
+      font-size: .73rem; letter-spacing: .16em; text-transform: uppercase;
+      padding: 1rem 2rem; border: 1px solid rgba(251,245,238,.18); border-radius: 2px;
+      transition: border-color .3s, color .3s;
+    }
+    .btn-g:hover { border-color: var(--gold); color: var(--gold); }
+
+    .hero-scroll {
+      position: absolute; bottom: 3rem; right: 5vw;
+      display: flex; flex-direction: column; align-items: center; gap: .8rem;
+      animation: fu 1s ease 1.3s both; color: var(--dim);
+    }
+    .hero-scroll span { font-size: .58rem; letter-spacing: .2em; text-transform: uppercase; writing-mode: vertical-rl; }
+    .scroll-line { width: 1px; height: 56px; background: linear-gradient(to bottom,var(--gold),transparent); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+    @keyframes fu { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
+
+    /* ORNAMENT */
+    .orn { display: flex; align-items: center; gap: 1.4rem; width: fit-content; }
+    .orn-l { width: 72px; height: 1px; background: linear-gradient(to right,transparent,var(--gold-d)); }
+    .orn-l.r { background: linear-gradient(to left,transparent,var(--gold-d)); }
+    .orn-d { width: 5px; height: 5px; background: var(--gold); transform: rotate(45deg); }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 5vw; }
+    .sp { padding-top: 10rem; padding-bottom: 10rem; }
+
+    /* ABOUT */
+    #about { background: linear-gradient(180deg, var(--ground) 0%, #120808 100%); }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8rem; align-items: center; }
+    @media(max-width:900px){ .about-grid { grid-template-columns: 1fr; gap: 4rem; } }
+
+    .about-text h2 { margin: 1rem 0 2rem; }
+    .about-text p { color: var(--dim); margin-bottom: 1.5rem; font-size: 1.03rem; line-height: 1.88; }
+    .about-text p strong { color: var(--cream); font-weight: 400; }
+
+    .about-certs {
+      margin-top: 3rem; padding-top: 2.5rem;
+      border-top: 1px solid rgba(212,168,122,.1);
+      display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 2rem;
+    }
+    @media(max-width:600px){ .about-certs { grid-template-columns: 1fr; } }
+    .cert-item { font-size: .72rem; color: rgba(212,168,122,.5); letter-spacing: .05em; }
+    .cert-item::before { content: '· '; color: var(--gold); }
+
+    .about-visual { position: relative; }
+    .about-card {
+      background: linear-gradient(145deg,rgba(139,26,26,.15),rgba(212,168,122,.04));
+      border: 1px solid rgba(212,168,122,.15); border-radius: 4px; padding: 3.5rem 3rem;
+      position: relative;
+    }
+    .about-card::before {
+      content: ''; position: absolute; top: -1px; left: 20%; width: 60%; height: 2px;
+      background: linear-gradient(to right,transparent,var(--gold),transparent);
+    }
+    .about-card .big-name {
+      font-family: 'AmsterdamFour', cursive;
+      font-size: clamp(3.5rem, 5.5vw, 7rem);
+      color: var(--cream);
+      line-height: 1.35;
+      margin-bottom: 2rem;
+      padding-top: .5rem;
+    }
+    .about-card .role {
+      font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 2rem;
+    }
+    .about-card blockquote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem; font-style: italic;
+      color: var(--cream); line-height: 1.55;
+    }
+    .about-card cite {
+      display: block; font-size: .65rem; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--dim); margin-top: 1.5rem;
+    }
+
+    /* OFFERINGS */
+    #offerings { background: var(--ground); }
+    .off-head { text-align: center; margin-bottom: 5.5rem; }
+    .off-head h2 { margin: 1rem 0 1.5rem; }
+    .off-head p { max-width: 520px; margin: 0 auto; color: var(--dim); font-size: 1.03rem; }
+
+    .off-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(300px,1fr)); gap: 2px; }
+
+    .off-card {
+      background: rgba(251,245,238,.02); border: 1px solid rgba(212,168,122,.1);
+      padding: 3.5rem 3rem; position: relative; overflow: hidden;
+      transition: background .4s, border-color .4s;
+    }
+    .off-card:hover { background: rgba(139,26,26,.12); border-color: rgba(212,168,122,.28); }
+    .off-card::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(to right,transparent,var(--crimson),transparent);
+      opacity: 0; transition: opacity .4s;
+    }
+    .off-card:hover::after { opacity: 1; }
+    .off-card.featured {
+      background: rgba(139,26,26,.1); border-color: rgba(212,168,122,.2);
+    }
+    .off-card.featured::before {
+      content: ''; position: absolute; top: -1px; left: 20%; width: 60%; height: 2px;
+      background: linear-gradient(to right,transparent,var(--gold),transparent);
+    }
+    .off-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(212,168,122,.08); border: 1px solid rgba(212,168,122,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; margin-bottom: 1.5rem;
+    }
+    .off-badge { display: inline-block; font-size: .57rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(212,168,122,.28); padding: .2rem .7rem; border-radius: 1px; margin-bottom: 1.2rem; }
+    .off-card h3 { font-size: 1.7rem; margin-bottom: .4rem; }
+    .off-sub { font-size: .75rem; color: var(--gold); letter-spacing: .1em; font-style: italic; margin-bottom: 1.5rem; }
+    .off-card p { font-size: .9rem; color: var(--dim); line-height: 1.82; }
+    .off-list { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: .5rem; }
+    .off-list li { font-size: .85rem; color: var(--dim); display: flex; align-items: baseline; gap: .6rem; }
+    .off-list li::before { content: '·'; color: var(--gold); flex-shrink: 0; }
+    .off-link { display: inline-flex; align-items: center; gap: .5rem; margin-top: 2rem; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); transition: gap .3s; }
+    .off-link:hover { gap: .8rem; }
+
+    /* PROJECTS */
+    #projects { background: linear-gradient(180deg,#120808 0%,var(--ground) 100%); }
+    .proj-head { text-align: center; margin-bottom: 5rem; }
+    .proj-head h2 { margin: 1rem 0 1.5rem; }
+    .proj-head p { max-width: 500px; margin: 0 auto; color: var(--dim); font-size: 1.03rem; }
+
+    .proj-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 1.5rem; }
+    .proj-card {
+      background: rgba(251,245,238,.02); border: 1px solid rgba(212,168,122,.1);
+      border-radius: 4px; padding: 2.5rem 2.5rem;
+      display: flex; flex-direction: column;
+      transition: background .4s, border-color .4s, transform .4s;
+      position: relative; overflow: hidden;
+    }
+    .proj-card::before {
+      content: ''; position: absolute; top: -1px; left: 15%; width: 70%; height: 1px;
+      background: linear-gradient(to right,transparent,var(--gold-d),transparent);
+      opacity: 0; transition: opacity .4s;
+    }
+    .proj-card:hover { background: rgba(139,26,26,.1); border-color: rgba(212,168,122,.25); transform: translateY(-4px); }
+    .proj-card:hover::before { opacity: 1; }
+    .proj-domain { font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-bottom: 1rem; }
+    .proj-card h3 { font-size: 1.6rem; margin-bottom: .5rem; color: var(--cream); }
+    .proj-card p { font-size: .85rem; color: var(--dim); line-height: 1.78; flex: 1; margin-bottom: 1.5rem; }
+    .proj-card a.link {
+      font-size: .68rem; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--gold); display: inline-flex; align-items: center; gap: .4rem;
+      transition: gap .3s;
+    }
+    .proj-card a.link:hover { gap: .7rem; }
+
+    /* TESTIMONIALS */
+    #testimonials { background: var(--ground); }
+    .test-head { text-align: center; margin-bottom: 5rem; }
+    .test-head h2 { margin: 1rem 0; }
+
+    .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    @media(max-width:768px){ .test-grid { grid-template-columns: 1fr; } }
+
+    .test-card {
+      background: rgba(251,245,238,.02); border: 1px solid rgba(212,168,122,.1);
+      border-radius: 4px; padding: 3rem;
+      position: relative;
+      transition: border-color .4s;
+    }
+    .test-card:hover { border-color: rgba(212,168,122,.25); }
+    .test-card::before {
+      content: ''; position: absolute; top: -1px; left: 20%; width: 60%; height: 2px;
+      background: linear-gradient(to right,transparent,var(--gold-d),transparent);
+      opacity: 0; transition: opacity .4s;
+    }
+    .test-card:hover::before { opacity: 1; }
+    .test-q {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4.5rem; color: var(--crimson); opacity: .25;
+      line-height: .7; margin-bottom: 1rem;
+    }
+    .test-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem; font-style: italic; line-height: 1.65;
+      color: var(--cream); margin-bottom: 2rem;
+    }
+    .test-author { font-size: .65rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+    .stars { color: var(--gold); font-size: .78rem; letter-spacing: .15em; margin-bottom: 1rem; }
+
+    /* CONTACT */
+    #contact {
+      background: linear-gradient(135deg,#1A0808 0%,var(--crimson) 50%,#1A0808 100%);
+      background-size: 200% 200%; animation: gs 8s ease infinite;
+    }
+    @keyframes gs { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+    .contact-inner { max-width: 900px; margin: 0 auto; text-align: center; padding: 0 5vw; }
+    .contact-inner h2 { margin: 1rem 0 1.5rem; }
+    .contact-inner > p { color: rgba(251,245,238,.7); font-size: 1.05rem; margin-bottom: 4rem; line-height: 1.85; max-width: 560px; margin-left: auto; margin-right: auto; }
+
+    .contact-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 1.5rem; margin-bottom: 4rem; }
+    .contact-item {
+      background: rgba(13,8,8,.3); border: 1px solid rgba(251,245,238,.12);
+      border-radius: 4px; padding: 2rem 1.5rem;
+      transition: border-color .3s;
+    }
+    .contact-item:hover { border-color: rgba(212,168,122,.4); }
+    .contact-item .ci-label { font-size: .6rem; letter-spacing: .22em; text-transform: uppercase; color: rgba(212,168,122,.7); margin-bottom: .8rem; }
+    .contact-item .ci-val { font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; color: var(--cream); }
+    .contact-item a { transition: color .3s; }
+    .contact-item a:hover { color: var(--gold); }
+
+    .contact-cta-row { display: flex; gap: 1.4rem; justify-content: center; flex-wrap: wrap; }
+
+    /* FOOTER */
+    footer { background: #0A0505; padding: 4rem 5vw; border-top: 1px solid rgba(212,168,122,.07); }
+    .foot-inner { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 3rem; }
+    @media(max-width:768px){ .foot-inner { grid-template-columns: 1fr; gap: 2rem; } }
+    .foot-brand .logo { font-family: 'AmsterdamFour', cursive; font-size: 1.5rem; color: var(--cream); margin-bottom: .5rem; }
+    .foot-brand p { font-size: .8rem; color: var(--dim); line-height: 1.7; margin-top: .7rem; }
+    .foot-col h4 { font-size: .63rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin-bottom: 1.2rem; }
+    .foot-col ul { list-style: none; }
+    .foot-col li { font-size: .83rem; color: var(--dim); margin-bottom: .6rem; }
+    .foot-col li a { transition: color .3s; }
+    .foot-col li a:hover { color: var(--gold); }
+    .foot-btm { max-width: 1080px; margin: 3rem auto 0; padding-top: 2rem; border-top: 1px solid rgba(212,168,122,.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .foot-btm p { font-size: .7rem; color: rgba(251,245,238,.2); }
+    .foot-btm a { font-size: .7rem; color: rgba(212,168,122,.33); transition: color .3s; }
+    .foot-btm a:hover { color: var(--gold); }
+
+    @media(max-width:600px){
+      .sp { padding-top: 6rem; padding-bottom: 6rem; }
+      .hero-scroll { display: none; }
+    }
+
+    /* ABOUT DEEPER LINK */
+    .about-deeper {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 2.5rem; padding: 1.5rem 2rem;
+      border: 1px solid rgba(212,168,122,.15);
+      border-left: 2px solid rgba(212,168,122,.35);
+      border-radius: 2px;
+      background: linear-gradient(to right,rgba(139,26,26,.08),transparent);
+      transition: background .4s, border-color .4s;
+    }
+    .about-deeper:hover {
+      background: linear-gradient(to right,rgba(139,26,26,.2),transparent);
+      border-left-color: var(--gold);
+    }
+    .about-deeper-label {
+      font-size: .62rem; letter-spacing: .2em; text-transform: uppercase;
+      color: rgba(212,168,122,.5); margin-bottom: .3rem;
+    }
+    .about-deeper-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem; font-style: italic; color: var(--gold);
+    }
+    .about-deeper-arrow {
+      font-size: 1.1rem; color: var(--gold); opacity: .45;
+      transition: opacity .3s, transform .3s; flex-shrink: 0;
+    }
+    .about-deeper:hover .about-deeper-arrow { opacity: 1; transform: translateX(5px); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-brand">Jörg Saur</div>
+  <ul class="nav-links">
+    <li><a href="#about">Über mich</a></li>
+    <li><a href="#offerings">Was ich biete</a></li>
+    <li><a href="#projects">Projekte</a></li>
+    <li><a href="#testimonials">Stimmen</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Kontakt →</a>
+</nav>
+
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-photo-col">
+    <img
+      src="https://somatic-arts.org/wp-content/uploads/2026/01/JoergEvabusiness-85-scaled.jpg"
+      alt="Jörg Saur – Somatischer Coach und Körperarbeiter München"
+    />
+  </div>
+
+  <div class="hero-text-col">
+    <div class="hero-eyebrow">
+      <div class="hero-ey-line"></div>
+      <span class="label">München · Somatische Arbeit</span>
+    </div>
+    <div class="hero-name">Jörg<br>Saur</div>
+    <div class="hero-tagline">
+      Wo der Körper<br>zur Sprache kommt.
+    </div>
+    <p class="hero-sub">
+      Somatischer Coach, Körperarbeiter und Ausbildungsleiter –
+      für Menschen, Paare und Organisationen,
+      die tiefer gehen wollen als Worte reichen.
+    </p>
+    <div class="hero-actions">
+      <a href="#offerings" class="btn-p">Was ich biete <span class="arr">→</span></a>
+      <a href="#contact" class="btn-g">Kontakt aufnehmen</a>
+    </div>
+  </div>
+
+  <div class="hero-scroll" aria-hidden="true">
+    <div class="scroll-line"></div>
+    <span>Erkunden</span>
+  </div>
+</section>
+
+
+<!-- ABOUT -->
+<section id="about" class="sp">
+  <div class="wrap">
+    <div class="about-grid">
+
+      <div class="about-text rev-l">
+        <div class="orn" style="margin-bottom:2.5rem;">
+          <div class="orn-l"></div><div class="orn-d"></div><div class="orn-l r"></div>
+        </div>
+        <span class="label">Über mich</span>
+        <h2 style="margin-top:1rem;">Gelernt habe ich<br><em class="italic gold">das, was ich lebe.</em></h2>
+        <p>
+          Meine Arbeit ist an einem Ort entstanden, den man nicht studieren kann:
+          in der eigenen Tiefe. Was ich weitergebe, hat mich selbst verändert –
+          und genau das macht den Unterschied.
+        </p>
+        <p>
+          Ich arbeite an der Verbindung von <strong>somatischer Wahrnehmung, intuitiver Berührung
+          und authentischer Begegnung</strong>. Ob im Coaching-Gespräch, in der Körperarbeit oder in
+          der Ausbildung – der Kern ist immer derselbe: Präsenz, Kontakt und echte Tiefe.
+        </p>
+        <p>
+          Gemeinsam mit meiner Partnerin <strong>Eva</strong> leite ich das
+          Institut Spiritual Touch in München und die Somatic Arts Journey –
+          eine der wenigen Tantramassage-Ausbildungen dieser Art in Deutschland.
+        </p>
+        <div class="about-certs">
+          <div class="cert-item">TMV-Zertifiziert</div>
+          <div class="cert-item">Sexological Bodywork (IISB)</div>
+          <div class="cert-item">ISTA Practitioner</div>
+          <div class="cert-item">Somatic Experiencing (SE®)</div>
+          <div class="cert-item">Ausbildungsleitung SAJ</div>
+          <div class="cert-item">VIKSB – Gründer</div>
+        </div>
+
+        <a href="ueber-mich.html" class="about-deeper">
+          <div>
+            <div class="about-deeper-label">Über mich</div>
+            <div class="about-deeper-title">Leicht geöffnete Tür</div>
+          </div>
+          <span class="about-deeper-arrow">→</span>
+        </a>
+
+      </div>
+
+      <div class="about-visual rev-r">
+        <div class="about-card">
+          <div class="big-name">Jörg<br>Saur</div>
+          <div class="role">Somatischer Coach · Körperarbeiter · Ausbildungsleiter</div>
+          <blockquote>
+            „Nachhaltige Veränderung entsteht dort, wo Menschen lernen,
+            innere Prozesse wahrzunehmen – und in bewusste Beziehung
+            zu sich selbst und anderen zu bringen."
+          </blockquote>
+          <cite>— Jörg Saur</cite>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- OFFERINGS -->
+<section id="offerings" class="sp" style="background:linear-gradient(180deg,#120808 0%,var(--ground) 100%);">
+  <div class="wrap">
+    <div class="off-head rev">
+      <div class="orn" style="margin:0 auto 2rem;">
+        <div class="orn-l"></div><div class="orn-d"></div><div class="orn-l r"></div>
+      </div>
+      <span class="label">Was ich biete</span>
+      <h2>Embodiment für Menschen<br>& Organisationen</h2>
+      <p>Drei Wege – ein Kern. Alle Angebote beginnen dort, wo Veränderung wirklich entsteht: im Körper.</p>
+    </div>
+
+    <div class="off-grid">
+
+      <div class="off-card rev d1">
+        <div class="off-icon">◇</div>
+        <div class="off-badge">Einzelpersonen & Paare</div>
+        <h3>Somatisch-integrale Beratung</h3>
+        <div class="off-sub">Coaching · Begleitung · Begegnung</div>
+        <p>Was wir fühlen, zeigen oder zurückhalten lässt sich nicht immer allein im Gespräch lösen. Das somatische Coaching schaut hinter die Kulissen – dorthin, wo Dynamiken entstehen, bevor sie sichtbar werden.</p>
+        <ul class="off-list">
+          <li>Für alle Geschlechter</li>
+          <li>Für Paare in jeder Beziehungsform</li>
+          <li>Für Gruppen</li>
+        </ul>
+        <a href="https://somatic-arts.org/" target="_blank" class="off-link">Mehr erfahren →</a>
+      </div>
+
+      <div class="off-card featured rev d2">
+        <div class="off-icon">✦</div>
+        <div class="off-badge">Körperarbeit</div>
+        <h3>Intuitive Körperarbeit</h3>
+        <div class="off-sub">Tantramassage · Berührung · Präsenz</div>
+        <p>Berührung als Sprache – nicht als Technik. Intuitive Körperarbeit begleitet Menschen in die Tiefe ihrer somatischen Erfahrung. Präsenz, Grenzen und echte Begegnung stehen im Mittelpunkt.</p>
+        <ul class="off-list">
+          <li>Einzelsessions in München</li>
+          <li>Für alle Geschlechter</li>
+          <li>Für Paare in jeder Beziehungsform</li>
+        </ul>
+        <a href="https://spiritual-touch.de/praxis/einzelarbeit/" target="_blank" class="off-link">Zur Praxis →</a>
+      </div>
+
+      <div class="off-card rev d3">
+        <div class="off-icon">○</div>
+        <div class="off-badge">Firmen & Institutionen</div>
+        <h3>Für Unternehmen & Teams</h3>
+        <div class="off-sub">Coaching · Mediation · Teambuilding</div>
+        <p>Spannungen, Konflikte und Leistungsgrenzen entstehen oft unterhalb der bewussten Wahrnehmung. Somatisches Coaching für Organisationen schafft echte Veränderung im System – nicht nur an der Oberfläche.</p>
+        <ul class="off-list">
+          <li>Teambuilding-Events</li>
+          <li>Mediation</li>
+          <li>Somatisches Coaching</li>
+        </ul>
+        <a href="https://somatic-arts.org/" target="_blank" class="off-link">Mehr erfahren →</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- PROJECTS -->
+<section id="projects" class="sp">
+  <div class="wrap">
+    <div class="proj-head rev">
+      <div class="orn" style="margin:0 auto 2rem;">
+        <div class="orn-l"></div><div class="orn-d"></div><div class="orn-l r"></div>
+      </div>
+      <span class="label">Meine Projekte</span>
+      <h2>Das Ökosystem<br><em class="italic gold">hinter meiner Arbeit.</em></h2>
+      <p>Drei Orte im Netz – jeder mit einer eigenen Perspektive, einem gemeinsamen Kern.</p>
+    </div>
+
+    <div class="proj-grid">
+
+      <div class="proj-card rev d1">
+        <div class="proj-domain">spiritual-touch.de</div>
+        <h3>Praxis & Institut Spiritual Touch</h3>
+        <p>Die Praxis in München. Einzelsessions, Paarsessions, Seminare und die Somatic Arts Journey – alles an einem Ort.</p>
+        <a href="https://www.spiritual-touch.de" target="_blank" class="link">Zur Praxis →</a>
+      </div>
+
+      <div class="proj-card rev d2">
+        <div class="proj-domain">Somatic Arts</div>
+        <h3>Somatic Arts</h3>
+        <p>Somatisches Coaching für einzelne Menschen, Paare und Organisationen</p>
+        <a href="https://somatic-arts.org" target="_blank" class="link">Zur Website →</a>
+      </div>
+
+      <div class="proj-card rev d3">
+        <div class="proj-domain">Aufklärung & Somatische Bildung</div>
+        <h3>Verband zur Förderung intuitiver Körperarbeit & Somatischer Bildung e.V.</h3>
+        <p>Aufklärung, Verbandsarbeit und Ausbildung – somatische Kompetenz im gesellschaftlichen Diskurs verankern.</p>
+        <a href="https://www.viksb.de" target="_blank" class="link">Zur Website →</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- TESTIMONIALS -->
+<section id="testimonials" class="sp" style="background:linear-gradient(180deg,var(--ground) 0%,#120808 100%);">
+  <div class="wrap">
+    <div class="test-head rev">
+      <div class="orn" style="margin:0 auto 2rem;">
+        <div class="orn-l"></div><div class="orn-d"></div><div class="orn-l r"></div>
+      </div>
+      <span class="label">Stimmen</span>
+      <h2>Was Menschen<br><em class="italic gold">über die Arbeit sagen.</em></h2>
+    </div>
+
+    <div class="test-grid">
+
+      <div class="test-card rev d1">
+        <div class="test-q">"</div>
+        <div class="stars">★★★★★</div>
+        <p class="test-text">
+          „Vor einigen Monaten begann ich mein somatisches Coaching bei Jörg und ich bin begeistert.
+          Es ist immer wieder erstaunlich, welche Erkenntnisse ich gewinnen darf.
+          Meine Akzeptanz gegenüber meines Körpers hat sich sehr verbessert.
+          Ich fühlte mich zu jeder Zeit geachtet, gesehen und danach entspannt und ausgeglichen.
+          Danke Jörg und mach weiter so!"
+        </p>
+        <div class="test-author">Magdalena</div>
+      </div>
+
+      <div class="test-card rev d2">
+        <div class="test-q">"</div>
+        <div class="stars">★★★★★</div>
+        <p class="test-text">
+          „Ich bin vor längerer Zeit über das Thema Tantra gestolpert und habe mich
+          zu einer Massage entschieden. Es war eine sehr schöne Erfahrung.
+          Ich konnte mich seit langer Zeit mal wieder bei einem Mann geborgen
+          und aufgehoben fühlen – ohne Erwartungshaltung."
+        </p>
+        <div class="test-author">Teilnehmerin · Tantramassage</div>
+      </div>
+
+      <div class="test-card rev d3">
+        <div class="test-q">"</div>
+        <div class="stars">★★★★★</div>
+        <p class="test-text">
+          „Einfühlsam und wertschätzend – klar strukturiert und doch organisch.
+          Neben einem tollen Erleben habe ich auch richtig viel gelernt.
+          Uneingeschränkt empfehlenswert."
+        </p>
+        <div class="test-author">Stefanie · Somatic Arts Journey</div>
+      </div>
+
+      <div class="test-card rev d4">
+        <div class="test-q">"</div>
+        <div class="stars">★★★★★</div>
+        <p class="test-text">
+          „Die Tantramassage bei Jörg kann ich uneingeschränkt jeder Frau empfehlen.
+          Ich fühlte mich zu jeder Zeit geachtet und gesehen.
+          Danach war ich entspannt, ausgeglichen und bei mir."
+        </p>
+        <div class="test-author">Teilnehmerin · Körperarbeit</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- CONTACT -->
+<section id="contact" class="sp">
+  <div class="contact-inner">
+    <div class="orn rev" style="margin:0 auto 2rem;">
+      <div class="orn-l"></div><div class="orn-d"></div><div class="orn-l r"></div>
+    </div>
+    <span class="label rev">Kontakt</span>
+    <h2 class="rev" style="margin-top:1rem;">
+      Lass uns<br><em class="italic gold">ins Gespräch kommen.</em>
+    </h2>
+    <p class="rev d1">
+      Ein erstes Gespräch ist kostenlos und unverbindlich.
+      Ich freue mich darauf, dich kennenzulernen –
+      und gemeinsam zu schauen, was passt.
+    </p>
+
+    <div class="contact-grid rev d2">
+      <div class="contact-item">
+        <div class="ci-label">Telefon & Whatsapp</div>
+        <div class="ci-val"><a href="tel:+4915758098028">01575 – 8098 028</a></div>
+      </div>
+      <div class="contact-item">
+        <div class="ci-label">E-Mail</div>
+        <div class="ci-val"><a href="mailto:joerg@somatic-arts.org">joerg@somatic-arts.org</a></div>
+      </div>
+      <div class="contact-item">
+        <div class="ci-label">Praxis</div>
+        <div class="ci-val">Olschewskibogen 12<br>80935 München</div>
+      </div>
+    </div>
+
+    <div class="contact-cta-row rev d3">
+      <a href="https://calendar.app.google/ceidJQRhQwHmaVzb9" target="_blank" class="btn-p">
+        Termin online buchen <span class="arr">→</span>
+      </a>
+      <a href="mailto:joerg@somatic-arts.org" class="btn-g">E-Mail schreiben</a>
+    </div>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <div class="logo">Jörg Saur</div>
+      <p>Somatischer Coach, Körperarbeiter und Ausbildungsleiter in München. Gründer des Institut Spiritual Touch und der Somatic Arts Journey.</p>
+    </div>
+    <div class="foot-col">
+      <h4>Angebote</h4>
+      <ul>
+        <li><a href="https://somatic-arts.org/" target="_blank">Somatisches Coaching</a></li>
+        <li><a href="https://spiritual-touch.de/praxis" target="_blank">Intuitive Körperarbeit</a></li>
+        <li><a href="https://somatic-arts.org" target="_blank">Für Firmen & Teams</a></li>
+        <li><a href="https://www.spiritual-touch.de/Institut" target="_blank">Tantramassage Ausbildung</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4>Projekte</h4>
+      <ul>
+        <li><a href="https://www.spiritual-touch.de" target="_blank">Praxis & Institut "Spiritual-Touch"</a></li>
+        <li><a href="https://somatic-arts.org" target="_blank">Somatic Arts</a></li>
+        <li><a href="https://www.viksb.de" target="_blank">Verband zur Förderung intuitiver Körperarbeit & somatischer Bildung e.V.</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-btm">
+    <p>© 2025 Jörg Saur · München · Alle Rechte vorbehalten</p>
+    <div style="display:flex;gap:2rem;">
+      <a href="https://spiritual-touch.de/impressum/" target="_blank">Impressum</a>
+      <a href="https://spiritual-touch.de/datenschutzerklaerung/" target="_blank">Datenschutz</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => { nav.classList.toggle('scrolled', window.scrollY > 60); });
+  const obs = new IntersectionObserver(es => { es.forEach(e => { if(e.isIntersecting) e.target.classList.add('in'); }); }, { threshold: 0.1 });
+  document.querySelectorAll('.rev,.rev-l,.rev-r').forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>

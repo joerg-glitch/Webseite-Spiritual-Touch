@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leicht geöffnete Tür – Jörg Saur</title>
+<meta name="description" content="Jörg Saur über seine Arbeit – wie er wirklich arbeitet und was Menschen bei ihm findet, die gar nicht wussten, dass sie es suchten.">
+<link rel="canonical" href="https://www.joerg-saur.de/ueber-mich.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0c0c0e;
+  --surface: #131315;
+  --surface-2: #1a1a1d;
+  --border: #252528;
+  --gold: #c9a84c;
+  --gold-light: #e0c97a;
+  --gold-dim: rgba(201,168,76,0.15);
+  --gold-line: rgba(201,168,76,0.3);
+  --text: #e8e4dc;
+  --text-muted: #a09890;
+  --text-dim: #6a6460;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.75;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── NAV ───────────────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 48px;
+  background: rgba(12,12,14,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-brand {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+.nav-brand:hover { opacity: 0.7; }
+
+.nav-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-back:hover { color: var(--gold); }
+.nav-back::before {
+  content: '←';
+  font-size: 0.8rem;
+}
+
+/* ── HERO ──────────────────────────────────────── */
+.page-hero {
+  padding: 160px 48px 80px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.page-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.page-label::after {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: var(--gold-line);
+}
+
+.page-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.8rem, 7vw, 5.5rem);
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 32px;
+}
+
+.page-subtitle {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  font-style: italic;
+  max-width: 520px;
+  line-height: 1.7;
+}
+
+/* ── DIVIDER ────────────────────────────────────── */
+.divider-line {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+.divider-line hr {
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* ── ARTICLE ────────────────────────────────────── */
+article {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 72px 48px 120px;
+}
+
+article p {
+  font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+  font-weight: 300;
+  line-height: 1.9;
+  color: var(--text);
+  margin-bottom: 2.4em;
+  letter-spacing: 0.01em;
+}
+
+article p:last-of-type {
+  margin-bottom: 0;
+}
+
+/* First paragraph drop cap feel */
+article p:first-of-type::first-letter {
+  font-size: 3.8em;
+  font-weight: 400;
+  float: left;
+  line-height: 0.72;
+  margin-right: 0.1em;
+  margin-top: 0.08em;
+  color: var(--gold);
+  font-style: italic;
+}
+
+/* Decorative break between paragraphs */
+.para-break {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: -0.8em 0 2.4em;
+  opacity: 0.3;
+}
+.para-break span {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* ── CLOSING LINE ───────────────────────────────── */
+.closing {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.closing-quote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--gold);
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+.closing-meta {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  transition: color 0.2s;
+  width: 100%;
+}
+.back-link:hover { color: var(--gold); }
+.back-link::before { content: '←'; font-size: 0.8rem; }
+
+/* ── FOOTER ─────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 48px;
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.footer-name {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+}
+.footer-links a {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--gold); }
+
+/* ── ANIMATE IN ─────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.page-label  { animation: fadeUp 0.7s ease both; animation-delay: 0.1s; }
+.page-title  { animation: fadeUp 0.7s ease both; animation-delay: 0.2s; }
+.page-subtitle { animation: fadeUp 0.7s ease both; animation-delay: 0.3s; }
+article      { animation: fadeUp 0.8s ease both; animation-delay: 0.4s; }
+
+/* ── MOBILE ──────────────────────────────────────── */
+@media (max-width: 768px) {
+  nav { padding: 16px 24px; }
+  .page-hero { padding: 120px 24px 56px; }
+  article { padding: 48px 24px 80px; }
+  footer { padding: 28px 24px; flex-direction: column; align-items: flex-start; }
+  .divider-line { padding: 0 24px; }
+
+  article p:first-of-type::first-letter {
+    font-size: 3em;
+    margin-right: 0.08em;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-brand">Jörg Saur</a>
+  <a href="index.html#about" class="nav-back">Zurück</a>
+</nav>
+
+<!-- HERO -->
+<section class="page-hero">
+  <div class="page-label">Über mich</div>
+  <h1 class="page-title">Leicht geöffnete&nbsp;Tür</h1>
+  <p class="page-subtitle">Wie ich wirklich arbeite — und warum das Ankommen fast immer leiser ist als erwartet.</p>
+</section>
+
+<div class="divider-line"><hr></div>
+
+<!-- ARTICLE -->
+<article>
+
+  <p>Die Menschen, die zu mir kommen, wissen meistens gar nicht genau, warum. Sie sagen: Tanzkurs, Massageseminar, klingt interessant — und das reicht mir vollkommen, denn ich weiß, dass es da etwas in ihnen gibt, das schon ein bisschen früher wusste, auch wenn sie es noch nicht benennen können. Irgendwo am zweiten oder dritten Tag fällt dann dieser Satz, den ich schon am Vortag kommen sehe: „Das hier ist ja gar kein Tanzkurs. Da passiert wirklich was in mir." Und dann freue ich mich einfach. Tschakka. Wieder einer.</p>
+
+  <p>Und was in diesem Moment passiert, ist kein Erschrecken und keine Herausforderung — es ist Neugier. Neugier auf sich selbst. Denn die Erfahrung ist ja schon da, sie ist schon passiert, im Körper, im Kontakt, in der Bewegung, lange bevor dieser Satz fällt. Es war nie ein Durchbrechen von etwas, nie ein Überwinden, nie eine Aufgabe, die man bestehen muss. Es war einfach ein Erleben — und plötzlich merkt jemand: Das bin ja ich. Und das macht Freude. Das macht wirklich Freude.</p>
+
+  <p>Dabei fange ich gar nicht mit den großen Themen an — nicht mit Sexualität, nicht mit Transformation, nicht mit dem, was du vielleicht schon kennst, das Internet ist wirklich voll davon. Ich fange viel früher an, viel kleiner, viel leiser, mit dem, was in einem Menschen lebt, bevor er anfängt, darüber nachzudenken. Mit Eros — nicht als Sexualität, sondern als das, was in dir einfach lebt und fließt und eigentlich immer schon da war. Was du vielleicht Blockade nennst, nenne ich einfach: dich. Dein Kopf hat gute Gründe für alles, was er tut — in einer Welt, die so viel von uns verlangt, ist er nicht das Problem, er ist das, was uns trägt, was uns hierher gebracht hat. Nur irgendwann hat er aufgehört, mit dem Rest von dir zu reden, und was ich tue, ist nicht, ihn loszuwerden, sondern die anderen einfach wieder ins Team zu holen — den Körper, die Emotionen — damit sie wieder miteinander sprechen können.</p>
+
+  <p>Manchmal lasse ich Menschen dafür eine Karte ziehen, nicht um die Zukunft zu lesen, sondern um einen inneren Moment sichtbar zu machen, denn das Bild, das Wort, der erste Gedanke — plötzlich steht da jemand sich selbst gegenüber, ohne dass ich ihn dahingeführt hätte. Ich erkläre dann gar nichts, ich muss auch nichts erklären. Und wenn mich jemand fragt, nach welcher Methode ich eigentlich arbeite, lächle ich meistens, nicht weil ich keine Antwort hätte, sondern weil die Frage schon eine Annahme trägt, die ich nicht teile — eine Methode hat einen Rahmen, und ein Rahmen hat immer auch ein Limit, und ich begegne jedem Menschen lieber in einer Resonanz, die ich gar nicht planen kann und auch nicht möchte.</p>
+
+  <p>Ich habe mit zwölf, dreizehn angefangen zu meditieren, nicht weil mich jemand dazu gebracht hätte, sondern weil ich einfach wusste, dass da etwas ist, und mit vierzehn habe ich mir mein erstes Tarot-Deck gekauft, das mich bis heute begleitet, durch alles. Dann kam das Leben — Arbeit, Vaterrolle, die vielen Jahre, in denen man einfach macht und trägt und funktioniert — und irgendwann merkt man, dass man etwas vergessen hat. Nicht verloren. Nur vergessen. Was ich gerade tue, fühlt sich an wie ein Wiedererinnern, nicht an eine Technik, sondern daran, was ich eigentlich bin — und vielleicht ist genau das der Grund, warum die Menschen, die zu mir kommen, auch etwas in sich wiedererinnern.</p>
+
+  <!-- CLOSING -->
+  <div class="closing">
+    <p class="closing-quote">Sie gehen alle mit einer leicht geöffneten Tür nach Hause. Und das reicht.</p>
+    <span class="closing-meta">— Jörg Saur · München</span>
+    <a href="index.html#about" class="back-link">Zurück zur Übersicht</a>
+  </div>
+
+</article>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-name">Jörg Saur · Somatischer Coach & Körperarbeiter · München</span>
+  <div class="footer-links">
+    <a href="https://spiritual-touch.de/impressum/">Impressum</a>
+    <a href="https://spiritual-touch.de/datenschutzerklaerung/">Datenschutz</a>
+  </div>
+</footer>
+
+</body>
+</html>
