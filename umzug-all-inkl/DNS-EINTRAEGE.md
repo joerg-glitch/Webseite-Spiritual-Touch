@@ -3,9 +3,7 @@
 Diese Einträge müssen nach dem Umzug bei All-Inkl (KAS → Tools → DNS-Einstellungen) wieder angelegt werden.
 Angelegt werden sie **sofort**, nachdem die Domain umgezogen ist (oder schon vorher, falls KAS das erlaubt).
 
-> ⚠️ **Aus Screenshots abgeschrieben.** Bei langen Codes können `l` / `I` / `1` und `0` / `O` verwechselt sein.
-> Die lange Schlüssel (DKIM) also **nicht von hier abtippen**, sondern direkt aus der Quelle kopieren (siehe Hinweise).
-> Kurze Werte (MX, SPF, DMARC, CNAMEs) sind unkritisch.
+> ✅ **Alle Werte wurden am 14.12.2026 per Copy-Paste aus Strato übernommen und sind verlässlich.**
 
 ---
 
@@ -28,7 +26,7 @@ Angelegt werden sie **sofort**, nachdem die Domain umgezogen ist (oder schon vor
 | `_dmarc` | `v=DMARC1; p=none; rua=mailto:dmarc@spiritual-touch.de; ruf=mailto:dmarc@spiritual-touch.de; fo=1; pct=100; adkim=s; aspf=s` | DMARC |
 | *(leer)* | `brevo-code:cb53f0a8a6184366de3d3f0da42c3819` | Brevo-Domain-Bestätigung |
 | *(leer)* | `brevo-code:b6b2db723ec6e97eb09ddfb980fd6c47` | Brevo-Domain-Bestätigung |
-| *(leer)* | `google-site-verification=Fox4zfn0WQaJfPEN8lJPicUE9LMIWZ3CDVKoy4wJ5Ls` | Google-Bestätigung (Search Console/Workspace) |
+| *(leer)* | `google-site-verification=Fox4zfn0WQaJfPEN8lJPicUE9LMlWZ3CDVKoy4wJ5Ls` | Google-Bestätigung (Search Console/Workspace) |
 | *(leer)* | `google-site-verification=DBw67mPRV7L2oTUUPevsd1iJabErwplXBxS5opgGnFU` | Google-Bestätigung (Search Console/Workspace) |
 | `google._domainkey` | `v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsaJtOGkKBR3I/O24jDKRKRNubrWR4M359qWmAM7edPMolzWafsScPoeZZ77ma9njkFOzOtDztj5XSAZT0sKTxUbJvhAsm4jWu8J3Pw0UKl0Hi1ZhsuoOoec9BaMpseBvaIgCWuvVV7Dz5JrBQr/dM/owRcPcXLcjLa2+5RW5PbDM90DD4q3Da/2dQ7WoqcB55LrLw+fJ/G0YX2X8DTpG8j5YF2JlN9nCczLmfCP3RZSmiz4U+qMm1VIw9GX8u4DsYIlOsMSl8IzFiggDeF0JwWUJj0XJT9BI7tlJM28GU6rSsV60HYQ8pRhjsPHQ7I6tuOsdhLlLwFzu77meaGzIrwIDAQAB` | DKIM Google Workspace (2048 Bit) – **original kopiert, verlässlich** |
 | `mail._domainkey` | `k=rsa;p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDeMVIzrCa3T14JsNY0IRv5/2V1/v2itlviLQBwXsa7shBD6TrBkswsFUToPyMRWC9tbR/5ey0nRBH0ZVxp+lsmTxid2Y2z+FApQ6ra2VsXfbJP3HE6wAO0YTVEJt1TmeczhEd2Jiz/fcabIISgXEdSpTYJhb0ct0VJRxcg4c8c7wIDAQAB` | DKIM (alter Brevo/Sendinblue-Schlüssel) – **original kopiert, verlässlich** |
