@@ -56,7 +56,7 @@ Falls nach dem Umzug bei All-Inkl etwas nicht läuft: im KAS unter DNS die Adres
 | Typ | Wert (Strato) |
 |---|---|
 | AAAA (IPv6) | `2a01:238:20a:202:1095::` |
-| A (IPv4) | *noch eintragen: `ping -4 spiritual-touch.de`* |
+| A (IPv4) | `81.169.145.95` |
 
 ## 5. Was hier NICHT steht
 
