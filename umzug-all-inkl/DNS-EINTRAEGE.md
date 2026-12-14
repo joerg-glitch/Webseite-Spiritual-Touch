@@ -49,7 +49,16 @@ Ausnahme: Wenn WordPress Mails über den All-Inkl-Server verschickt (PHP-mail), 
 | `brevo2._domainkey` | `b2.spiritual-touch-de.dkim.brevo.com.` | DKIM Brevo |
 | `hcy3dc7etpto` | `gv-m2uvpj5vhbxdnw.dv.googlehosted.com.` | Google-Bestätigung |
 
-## 4. Was hier NICHT steht
+## 4. Rettungsnetz: alte Seite bei Strato
+
+Falls nach dem Umzug bei All-Inkl etwas nicht läuft: im KAS unter DNS die Adresseinträge der Hauptdomain (und `www`) vorübergehend auf Strato zurückstellen. Die alte Seite läuft dort bis Vertragsende weiter.
+
+| Typ | Wert (Strato) |
+|---|---|
+| AAAA (IPv6) | `2a01:238:20a:202:1095::` |
+| A (IPv4) | *noch eintragen: `ping -4 spiritual-touch.de`* |
+
+## 5. Was hier NICHT steht
 
 - **A/AAAA-Einträge** (`spiritual-touch.de`, `www`): Die setzt All-Inkl automatisch auf den neuen Webspace. Nicht von Strato übernehmen.
 - Strato-DMARC und Strato-SPF-Regel stehen auf „keine“. Das ist richtig so, eigene Einträge oben.
