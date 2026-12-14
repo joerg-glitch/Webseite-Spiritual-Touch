@@ -9,12 +9,12 @@
 - Amelia-Buchung und Weiterleitung getestet
 
 ## Offen
-- [ ] KAS → SSL erzwingen = Ja (HSTS erst nach 1–2 Wochen)
-- [ ] UpdraftPlus: täglicher Zeitplan + Google Drive prüfen/neu verbinden, Testlauf
-- [ ] KAS → Cronjob `https://spiritual-touch.de/wp-cron.php` alle 15 Min.
+- [x] KAS → SSL erzwingen = Ja (HSTS erst nach 1–2 Wochen)
+- [x] UpdraftPlus: täglicher Zeitplan + Google Drive prüfen/neu verbinden, Testlauf
+- [x] KAS → Cronjob `https://spiritual-touch.de/wp-cron.php` alle 15 Min.
 - [ ] Hochgeladene Backup-Dateien in `wp-content/updraft/` auf dem Server löschen
 - [ ] Amelia: Buchungen zwischen 14.12. 20:45 und Transfer-Ende prüfen/nachtragen
-- [ ] AVV mit All-Inkl (MembersArea) abschließen
+- [x] AVV mit All-Inkl (MembersArea) abschließen
 - [ ] Datenschutzerklärung: Hoster Strato → ALL-INKL.COM (+ später Cloudflare)
 - [ ] Strato-Webspace nach 1–2 stabilen Wochen auslaufen lassen
 
