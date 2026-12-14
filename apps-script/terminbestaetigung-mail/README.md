@@ -65,6 +65,13 @@ leer, dann muss die Dauer im Titel stehen. Die Länge des Kalendertermins zählt
 **nicht**, weil dort Puffer für Vor- und Nachbereitung enthalten ist (Termine
 sind immer 4 Stunden lang). Ohne erkennbare Dauer wird nichts gesendet.
 
+**Massagezeit und Aufenthalt:** Das Buchungsformular nennt beides, z. B.
+`2 Std. Massage · ca. 3 Std. bei uns - 290,00 €`. Gebucht und in der Mail genannt
+ist immer der **erste** Wert (hier „2 Stunden“, der Preis gehört dazu). Alles ab
+`·`, `•`, `|` oder `ca.` ist die Aufenthaltsdauer und wird ignoriert. Dasselbe
+gilt für den Preis in Klammern (`(290 € p. P.)` bei Paarmassagen): Es zählt der Preis
+nach dem Strich (`- 580,00 €`).
+
 **Preis** in dieser Reihenfolge: `… - 290,00 €` in der Dauer-Zeile
 (Buchungsformular), sonst `PREISLISTE` im Skript nach Art und Dauer.
 `PREISLISTE` ist für alle Arten × 2 / 2,5 / 3 Stunden angelegt; nur
@@ -207,8 +214,10 @@ steuerst selbst, wann du sie abschickst, unabhängig von der Kundenmail. Bei
 `MODUS = 'SENDEN'` wird sie direkt gesendet. Bei mehreren Begleitern geht eine
 Mail an alle Adressen („Hallo Erin & Selma, ihr habt einen neuen Termin“).
 
-Inhalt: Gruß, Kunde (Name), Termin (Datum, Uhrzeit, Dauer), Handynummer,
-E-Mail-Adresse, Nachricht des Kunden und Grußformel. Der Betreff lautet
+Inhalt: Gruß, Kunde (Name), Termin (Datum, Uhrzeit), **Gebucht** (Art und Dauer, z. B.
+„Tantra-Massage, 2,5 Stunden“), Handynummer, E-Mail-Adresse, Nachricht des Kunden
+und Grußformel. Die Art wird aus dem Titel erkannt; ist sie nicht erkennbar,
+steht nur die Dauer da. Der Betreff lautet
 `Neuer Termin: <Name> – <Datum>, <Uhrzeit> Uhr`. Fehlende Angaben stehen als „–“.
 Die Handynummer kommt aus `Mobilnummer:`/`Telefon:`/`Handy:` bzw. der Zahlenzeile
 im unbeschrifteten Kurzformat, die Nachricht aus `Nachricht:` (die Eintrags-ID am

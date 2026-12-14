@@ -120,13 +120,13 @@ var PREISLISTE = {
 
 // Art des Termins aus dem Titel. Reihenfolge zählt (die erste passende gilt).
 var ARTEN = [
-  { art: 'Beratung',        muster: /beratung|consult/i },
-  { art: 'Workshop',        muster: /workshop|ber[üu]hrungscoaching|coaching/i },
-  { art: 'De-Armouring',    muster: /armou?ring|sacred spot/i },
-  { art: 'Ritual zu Dritt', muster: /zu dritt|for three/i },
-  { art: 'Paarmassage',     muster: /paarmassage|couple/i },
-  { art: 'Körperarbeit',    muster: /sexolog|k[öo]rperarbeit|bodywork/i },
-  { art: 'Tantramassage',   muster: /tantra/i },
+  { art: 'Beratung',        anzeige: 'Paar- oder Einzelberatung',     muster: /beratung|consult/i },
+  { art: 'Workshop',        anzeige: 'Workshop / Berührungscoaching', muster: /workshop|ber[üu]hrungscoaching|coaching/i },
+  { art: 'De-Armouring',    anzeige: 'De-Armouring',                  muster: /armou?ring|sacred spot/i },
+  { art: 'Ritual zu Dritt', anzeige: 'Ritual zu Dritt',               muster: /zu dritt|for three/i },
+  { art: 'Paarmassage',     anzeige: 'Paar-Massage',                  muster: /paarmassage|couple/i },
+  { art: 'Körperarbeit',    anzeige: 'Körperarbeit',                  muster: /sexolog|k[öo]rperarbeit|bodywork/i },
+  { art: 'Tantramassage',   anzeige: 'Tantra-Massage',                muster: /tantra/i },
 ];
 
 // Namen der Begleitung in der Mail mit der Profilseite verlinken.
@@ -388,7 +388,8 @@ function leseTerminTeilweise_(ev) {
   var dz = kopf.match(/^[ \t]*Dauer:[ \t]*(.*)$/mi);
   var dauerZeile = dz ? dz[1].trim() : '';
   var dauerPreis = dauerZeile.match(/^(.+?)[ \t]+[-–—][ \t]+([\d.,]+)[ \t]*(?:€|&euro;|EUR)/i);
-  var dauer = dauerPreis ? dauerPreis[1].trim() : (dauerAusText_(dauerZeile) || dauerAusText_(titel) || '');
+  var dauer = dauerPreis ? (massageDauerAusText_(dauerPreis[1]) || dauerPreis[1].trim()) :
+    (massageDauerAusText_(dauerZeile) || dauerAusText_(titel) || '');
   if (!dauer) fehlt.push('Dauer');
   var preis = dauerPreis ? dauerPreis[2] + ' €' : '';
   if (!preis) {
@@ -405,6 +406,7 @@ function leseTerminTeilweise_(ev) {
     vorname: name ? name.split(/[\s,]+/)[0] : fehltText('VORNAME'),
     begleiter: begleiter,
     begleitung: begleiter.length ? begleiter.join(' & ') : fehltText('BEGLEITUNG'),
+    art: findeArt_(titel),
     dauer: dauer || fehltText('DAUER'),
     preis: preis || fehltText('PREIS'),
     telefon: telefonAus_(gast),
@@ -485,7 +487,7 @@ function leseTermin_(ev) {
   var dauerPreis = dauerZeile.match(/^(.+?)[ \t]+[-–—][ \t]+([\d.,]+)[ \t]*(?:€|&euro;|EUR)/i);
   var dauer, preis;
   if (dauerPreis) {
-    dauer = dauerPreis[1].trim();
+    dauer = massageDauerAusText_(dauerPreis[1]) || dauerPreis[1].trim();
     preis = dauerPreis[2] + ' €';
   } else {
     dauer = ermittleDauer_(titel, dauerZeile);
@@ -504,6 +506,7 @@ function leseTermin_(ev) {
     vorname: kundenname.split(/\s+/)[0],
     begleiter: begleiter,
     begleitung: begleiter.join(' & '),
+    art: findeArt_(titel),
     dauer: dauer,
     preis: preis,
     telefon: telefonAus_(gast),
@@ -580,6 +583,7 @@ function leseKurzformat_(ev, text) {
     vorname: name.split(/\s+/)[0],
     begleiter: begleiter,
     begleitung: begleiter.join(' & '),
+    art: findeArt_(titel),
     dauer: dauer,
     preis: preis,
     telefon: telefonAus_(text),
@@ -593,12 +597,19 @@ function leseKurzformat_(ev, text) {
 // Kalendertermins zählt bewusst NICHT: Sie enthält Puffer für Vor- und
 // Nachbereitung und sagt nichts über die gebuchte Dauer.
 function ermittleDauer_(titel, dauerZeile) {
-  var dauer = dauerAusText_(dauerZeile) || dauerAusText_(titel);
+  var dauer = massageDauerAusText_(dauerZeile) || dauerAusText_(titel);
   if (!dauer) {
     throw new Error('Dauer nicht erkennbar. Bitte im Titel angeben, z. B. "Workshop/Berührungscoaching 3h (Erin & Dominik)". ' +
       'Titel: ' + JSON.stringify(titel));
   }
   return dauer;
+}
+
+// Formularlabel "2 Std. Massage · ca. 3 Std. bei uns": gebucht ist der ERSTE Wert (die
+// Massagezeit). Alles ab "·", "•", "|" oder "ca." ist die Aufenthaltsdauer und zählt nicht.
+function massageDauerAusText_(s) {
+  var vorne = String(s || '').split(/[·•|]|\bca\.?\s/i)[0];
+  return dauerAusText_(vorne);
 }
 
 function dauerAusText_(s) {
@@ -624,6 +635,12 @@ function dauerFormat_(minuten) {
 }
 
 // Art des Termins aus dem Titel (siehe ARTEN) oder null.
+// Anzeigename der Art für die interne Mail ("Tantramassage" → "Tantra-Massage").
+function artAnzeige_(art) {
+  for (var i = 0; i < ARTEN.length; i++) if (ARTEN[i].art === art) return ARTEN[i].anzeige;
+  return '';
+}
+
 function findeArt_(titel) {
   for (var i = 0; i < ARTEN.length; i++) {
     if (ARTEN[i].muster.test(titel || '')) return ARTEN[i].art;
@@ -674,6 +691,7 @@ function beschreibungAlsText_(roh) {
     text = text
       .replace(/&nbsp;/g, ' ')
       .replace(/&euro;/g, '€')
+      .replace(/&middot;/g, '·')
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&quot;/g, '"')
@@ -953,7 +971,8 @@ function sendeInterneMail_(t, alsEntwurf) {
   var text = 'Hallo ' + t.begleiter.join(' & ') + ',\n\n' +
     (mehrere ? 'ihr habt' : 'du hast') + ' einen neuen Termin:\n\n' +
     'Kunde:   ' + t.name + '\n' +
-    'Termin:  ' + datum + ', ' + uhrzeit + ' Uhr' + (t.dauer ? ' (' + t.dauer + ')' : '') + '\n' +
+    'Termin:  ' + datum + ', ' + uhrzeit + ' Uhr\n' +
+    'Gebucht: ' + ([artAnzeige_(t.art), t.dauer].filter(function (x) { return x; }).join(', ') || '–') + '\n' +
     'Handy:   ' + (t.telefon || '–') + '\n' +
     'E-Mail:  ' + (t.email || '–') + '\n\n' +
     'Nachricht des Kunden:\n' + (t.nachricht || '–') + '\n\n' +
