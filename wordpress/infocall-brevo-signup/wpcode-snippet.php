@@ -43,10 +43,26 @@
  * (Spam, Brevo-API-Kontingent verbrauchen) über eine einfache
  * IP-basierte Rate-Begrenzung (siehe st_infocall_rate_limited()) statt
  * über ein Secret, das im Seitenquelltext ohnehin sichtbar wäre.
+ *
+ * E-MAILS (seit der Erweiterung unten):
+ * Nach erfolgreicher Anmeldung verschickt die Route zwei E-Mails:
+ *   1. An die anmeldende Person: Bestätigung inkl. Google-Meet-Link und
+ *      einem ICS-Kalenderanhang (Termin kommt direkt ins Kalender-App).
+ *   2. An Jörg (ST_INFOCALL_NOTIFY_EMAIL): kurze interne Benachrichtigung,
+ *      wer sich für welchen Termin eingetragen hat.
+ * Beides läuft unabhängig vom Brevo-Ergebnis — auch wenn Brevo gerade
+ * einen Aussetzer hat, bekommt die Person trotzdem ihre Bestätigung und
+ * Jörg trotzdem seine Benachrichtigung (Brevo-Fehler werden separat
+ * geloggt, siehe oben).
  */
 
 define('ST_BREVO_API_KEY', 'HIER-DEINEN-BREVO-API-KEY-EINTRAGEN');
 define('ST_BREVO_LIST_ID', 0); // HIER DIE LISTEN-ID EINTRAGEN (siehe README)
+
+define('ST_INFOCALL_MEET_LINK', 'HIER-DEN-FESTEN-GOOGLE-MEET-LINK-EINTRAGEN');
+define('ST_INFOCALL_NOTIFY_EMAIL', 'HIER-DEINE-E-MAIL-EINTRAGEN'); // wohin die "jemand hat sich angemeldet"-Mail geht
+define('ST_INFOCALL_UHRZEIT', '19:00'); // muss zur im Popup angezeigten Uhrzeit passen (st-infocall-time im Widget)
+define('ST_INFOCALL_DAUER_MINUTEN', 60);
 
 add_action('rest_api_init', function () {
     register_rest_route('st/v1', '/infocall-signup', [
@@ -121,6 +137,10 @@ function st_infocall_signup_handler(WP_REST_Request $request) {
         $email, $name, $termin, $quelle
     ));
 
+    // E-Mails verschicken -- unabhaengig vom Brevo-Ergebnis oben, siehe
+    // Kommentar "E-MAILS" im Dateikopf.
+    st_infocall_send_emails($name, $email, $termin);
+
     return new WP_REST_Response(['ok' => true], 200);
 }
 
@@ -132,4 +152,105 @@ function st_infocall_rate_limited($ip) {
     }
     set_transient($key, $count + 1, HOUR_IN_SECONDS);
     return false;
+}
+
+// Erwartet $termin im Format, wie es das Popup anzeigt: "14. Januar 2027"
+// (siehe monatsNamen-Array im Footer-Widget). Gibt ein DateTime (Europe/Berlin,
+// Uhrzeit ST_INFOCALL_UHRZEIT) zurueck, oder null, wenn der Text nicht wie
+// erwartet aussieht (z.B. weil der Platzhalter "Termin folgt in Kuerze"
+// durchgereicht wurde) -- dann wird unten einfach kein ICS gebaut.
+function st_infocall_parse_termin($termin) {
+    $monate = [
+        'Januar' => 1, 'Februar' => 2, 'März' => 3, 'April' => 4,
+        'Mai' => 5, 'Juni' => 6, 'Juli' => 7, 'August' => 8,
+        'September' => 9, 'Oktober' => 10, 'November' => 11, 'Dezember' => 12,
+    ];
+    if (!preg_match('/^(\d{1,2})\.\s*(\p{L}+)\s*(\d{4})$/u', trim($termin), $m)) {
+        return null;
+    }
+    $tag = (int) $m[1];
+    $monat = $monate[$m[2]] ?? null;
+    $jahr = (int) $m[3];
+    if (!$monat) {
+        return null;
+    }
+    list($stunde, $minute) = array_map('intval', explode(':', ST_INFOCALL_UHRZEIT));
+    try {
+        $tz = new DateTimeZone('Europe/Berlin');
+        return new DateTime(sprintf('%04d-%02d-%02d %02d:%02d:00', $jahr, $monat, $tag, $stunde, $minute), $tz);
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+// ICS-Aufbau analog zu wordpress/booking-confirmation-link/wpcode-snippet.php,
+// ergaenzt um Meet-Link (DESCRIPTION/URL) statt Praxis-Adresse als LOCATION.
+function st_infocall_build_ics($start) {
+    $end = (clone $start)->modify('+' . ST_INFOCALL_DAUER_MINUTEN . ' minutes');
+    $start_str = $start->format('Ymd\THis');
+    $end_str   = $end->format('Ymd\THis');
+    $uid = 'infocall-' . $start->format('Ymd') . '-' . substr(md5(uniqid('', true)), 0, 8) . '@spiritual-touch.de';
+
+    $ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Spiritual Touch//DE\nBEGIN:VEVENT\n";
+    $ics .= "UID:" . $uid . "\n";
+    $ics .= "DTSTART;TZID=Europe/Berlin:" . $start_str . "\n";
+    $ics .= "DTEND;TZID=Europe/Berlin:" . $end_str . "\n";
+    $ics .= "SUMMARY:Offene Gespraechsrunde | Spiritual Touch\n";
+    $ics .= "DESCRIPTION:Google Meet: " . ST_INFOCALL_MEET_LINK . "\n";
+    $ics .= "URL:" . ST_INFOCALL_MEET_LINK . "\n";
+    $ics .= "LOCATION:Online via Google Meet\n";
+    $ics .= "END:VEVENT\nEND:VCALENDAR";
+    return $ics;
+}
+
+function st_infocall_send_emails($name, $email, $termin) {
+    $vorname = trim(explode(' ', $name)[0]);
+    $termin_dt = st_infocall_parse_termin($termin);
+    $termin_anzeige = $termin !== '' ? $termin : 'in Kürze';
+
+    $ics_file = null;
+    if ($termin_dt) {
+        $upload_dir = wp_upload_dir();
+        $ics_file = $upload_dir['basedir'] . '/offene-gespraechsrunde-' . $termin_dt->format('Ymd') . '-' . substr(md5($email), 0, 6) . '.ics';
+        file_put_contents($ics_file, st_infocall_build_ics($termin_dt));
+    } else {
+        error_log('st_infocall_send_emails: Termin "' . $termin . '" konnte nicht geparst werden, kein ICS-Anhang.');
+    }
+
+    // 1. Bestätigung an die anmeldende Person.
+    $subject_signup = 'Bestätigung: Offene Gesprächsrunde am ' . $termin_anzeige;
+    $html_signup = '<html><body style="font-family: sans-serif; color: #0f1b2a; line-height: 1.5;">';
+    $html_signup .= '<p>Hallo ' . esc_html($vorname) . ',</p>';
+    $html_signup .= '<p>schön, dass Du dabei bist.</p>';
+    $html_signup .= '<p>Alles Weitere hast Du jetzt hier: den Google-Meet-Link für unsere Offene Gesprächsrunde am <strong>' . esc_html($termin_anzeige) . '</strong> um <strong>' . esc_html(ST_INFOCALL_UHRZEIT) . ' Uhr</strong> — <a href="' . esc_url(ST_INFOCALL_MEET_LINK) . '">' . esc_html(ST_INFOCALL_MEET_LINK) . '</a> — und einen Kalendereintrag im Anhang, damit nichts verloren geht.</p>';
+    $html_signup .= '<p>Bring mit, was Dich gerade bewegt oder unsicher macht. Es gibt kein festes Programm, nur offenen Raum.</p>';
+    $html_signup .= '<p>Bis bald,<br>Jörg</p>';
+    $html_signup .= '</body></html>';
+
+    $headers_signup = [
+        'Content-Type: text/html; charset=UTF-8',
+        'From: Spiritual Touch <info@spiritual-touch.de>',
+    ];
+    $attachments = $ics_file ? [$ics_file] : [];
+    $sent = wp_mail($email, $subject_signup, $html_signup, $headers_signup, $attachments);
+    if (!$sent) {
+        error_log('st_infocall_send_emails: Bestätigungsmail fehlgeschlagen für ' . $email);
+    }
+
+    // 2. Interne Benachrichtigung an Jörg.
+    if (ST_INFOCALL_NOTIFY_EMAIL !== 'HIER-DEINE-E-MAIL-EINTRAGEN') {
+        $subject_notify = 'Neue Anmeldung: Offene Gesprächsrunde am ' . $termin_anzeige;
+        $html_notify = '<html><body style="font-family: sans-serif;">';
+        $html_notify .= '<p>Neue Anmeldung zur Offenen Gesprächsrunde:</p>';
+        $html_notify .= '<p>Name: ' . esc_html($name) . '<br>E-Mail: ' . esc_html($email) . '<br>Termin: ' . esc_html($termin_anzeige) . '</p>';
+        $html_notify .= '</body></html>';
+        $headers_notify = ['Content-Type: text/html; charset=UTF-8'];
+        wp_mail(ST_INFOCALL_NOTIFY_EMAIL, $subject_notify, $html_notify, $headers_notify);
+    } else {
+        error_log('st_infocall_send_emails: ST_INFOCALL_NOTIFY_EMAIL noch nicht eingetragen, keine interne Benachrichtigung verschickt.');
+    }
+
+    if ($ics_file && file_exists($ics_file)) {
+        unlink($ics_file);
+    }
 }

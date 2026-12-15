@@ -32,11 +32,24 @@ E-Mail dorthin, das Secret bleibt ausschließlich auf dem Server.
    WPCode als neuen Codeausschnitt anlegen — Typ **PHP-Snippet**,
    Einfügeort **"Run everywhere"** (die REST-Route muss auch auf der
    Vorderseite registriert werden, nicht nur im Adminbereich).
-4. **Beide Werte eintragen**, oben in der Datei:
+4. **Alle Werte eintragen**, oben in der Datei:
    ```php
    define('ST_BREVO_API_KEY', 'HIER-DEINEN-BREVO-API-KEY-EINTRAGEN');
    define('ST_BREVO_LIST_ID', 0); // HIER DIE LISTEN-ID EINTRAGEN
+
+   define('ST_INFOCALL_MEET_LINK', 'HIER-DEN-FESTEN-GOOGLE-MEET-LINK-EINTRAGEN');
+   define('ST_INFOCALL_NOTIFY_EMAIL', 'HIER-DEINE-E-MAIL-EINTRAGEN');
+   define('ST_INFOCALL_UHRZEIT', '19:00'); // muss zur im Popup angezeigten Uhrzeit passen
+   define('ST_INFOCALL_DAUER_MINUTEN', 60);
    ```
+   - `ST_INFOCALL_MEET_LINK`: der feste, wiederkehrende Google-Meet-Link für
+     die Gesprächsrunde (laut Projekt-Doku bewusst nicht im Popup selbst
+     sichtbar, sondern nur per E-Mail).
+   - `ST_INFOCALL_NOTIFY_EMAIL`: wohin die "jemand hat sich angemeldet"-Mail
+     geht (deine eigene Adresse).
+   - `ST_INFOCALL_UHRZEIT`: muss exakt zu der Uhrzeit passen, die im Popup
+     selbst steht (`st-infocall-time` im Footer-Widget) — sonst stimmt die
+     Uhrzeit im Kalenderanhang nicht mit der im Popup überein.
 5. Snippet aktivieren, speichern.
 6. Im Footer-HTML-Widget (Elementor → Theme Builder → Footer) ist der
    Formular-Teil bereits auf diesen Endpunkt umgestellt (siehe
@@ -45,18 +58,33 @@ E-Mail dorthin, das Secret bleibt ausschließlich auf dem Server.
    `<script>`-Teil ins echte Elementor-Widget übertragen werden, wie bei
    den vorherigen Info-Call-Änderungen auch.
 7. **Testen:** Popup öffnen, mit einer echten (eigenen) E-Mail-Adresse
-   anmelden, danach in Brevo unter **Kontakte** prüfen, ob der neue
-   Kontakt in der gewünschten Liste auftaucht.
+   anmelden, danach prüfen:
+   - in Brevo unter **Kontakte**, ob der neue Kontakt in der gewünschten
+     Liste auftaucht;
+   - im eigenen Postfach, ob die Bestätigungsmail mit Meet-Link und
+     ICS-Anhang ankommt (ICS in Google Calendar/Apple Kalender/Outlook
+     öffnen und prüfen, ob Datum + Uhrzeit stimmen);
+   - im Postfach von `ST_INFOCALL_NOTIFY_EMAIL`, ob die interne
+     Benachrichtigung ankommt.
 
 ## Was ankommt
 
-In Brevo landet pro Anmeldung: E-Mail-Adresse, Vorname (aus dem
-Namensfeld), Zugehörigkeit zur gewählten Liste. Der im Popup angezeigte
-Termin und die Quelle (`spiritual-touch.de`) werden **nicht** als
-Brevo-Attribut gespeichert (dafür müssten in Brevo zuerst eigene
-benutzerdefinierte Attribute angelegt werden) — sie landen stattdessen
-nur im WordPress-Error-Log, falls das für Nachvollziehbarkeit reicht.
-Bei Bedarf lässt sich das leicht ergänzen.
+**In Brevo:** E-Mail-Adresse, Vorname (aus dem Namensfeld), Zugehörigkeit
+zur gewählten Liste. Termin und Quelle werden nicht als Brevo-Attribut
+gespeichert (dafür müssten in Brevo zuerst eigene benutzerdefinierte
+Attribute angelegt werden) — sie landen nur im WordPress-Error-Log.
+
+**Per E-Mail an die anmeldende Person:** kurze Bestätigung (Du-Ton, ohne
+Marketing-Floskeln) mit dem Google-Meet-Link und einem ICS-Kalenderanhang
+für den konkreten Termin (Datum aus dem Popup, Uhrzeit/Dauer aus
+`ST_INFOCALL_UHRZEIT`/`ST_INFOCALL_DAUER_MINUTEN`).
+
+**Per E-Mail an `ST_INFOCALL_NOTIFY_EMAIL`:** schlichte interne Notiz mit
+Name, E-Mail und Termin der Person, die sich gerade eingetragen hat.
+
+Beide E-Mails werden unabhängig vom Brevo-Ergebnis verschickt — ein
+Brevo-Aussetzer verhindert nicht, dass die Person ihre Bestätigung und du
+deine Benachrichtigung bekommst.
 
 ## Bekannte Fehlerquellen
 
@@ -66,3 +94,6 @@ Bei Bedarf lässt sich das leicht ergänzen.
 | WordPress-Error-Log zeigt `brevo_error` mit Code 400 | Meist eine falsche/nicht existierende Listen-ID | Listen-ID in Brevo unter Kontakte → Listen gegenprüfen |
 | WordPress-Error-Log zeigt `brevo_unreachable` | Kurzzeitiger Netzwerk-/API-Aussetzer bei Brevo | Einmalig erneut versuchen; tritt es wiederholt auf, Brevo-Status-Seite prüfen |
 | Route antwortet mit `too_many_attempts` (429) | Mehr als 5 Anmeldungen von derselben IP innerhalb einer Stunde (eingebauter Spam-Schutz) | Normalerweise kein Problem für echte Besucher; bei Bedarf Grenze in `st_infocall_rate_limited()` anpassen |
+| Bestätigungsmail kommt an, aber ohne ICS-Anhang | `termin`-Text aus dem Popup ließ sich nicht parsen (z. B. weil gerade "Termin folgt in Kürze" angezeigt wurde, siehe `ST_TERMINE`-Liste im Footer-Widget) | Prüfen, ob `ST_TERMINE` im Widget noch künftige Termine enthält; Fehler steht zusätzlich im Error-Log |
+| Interne Benachrichtigung an dich kommt nicht an | `ST_INFOCALL_NOTIFY_EMAIL` noch nicht eingetragen (Platzhalterwert) | Error-Log prüfen, Wert eintragen |
+| Uhrzeit im Kalenderanhang stimmt nicht mit dem Popup überein | `ST_INFOCALL_UHRZEIT` wurde nicht mit angepasst, nachdem die Uhrzeit im Popup geändert wurde | Beide Stellen immer gemeinsam ändern (Popup-Text `st-infocall-time` und `ST_INFOCALL_UHRZEIT`) |
