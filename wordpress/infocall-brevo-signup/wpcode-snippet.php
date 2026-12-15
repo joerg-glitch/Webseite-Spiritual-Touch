@@ -58,6 +58,11 @@
 
 define('ST_BREVO_API_KEY', 'HIER-DEINEN-BREVO-API-KEY-EINTRAGEN');
 define('ST_BREVO_LIST_ID', 0); // HIER DIE LISTEN-ID EINTRAGEN (siehe README)
+// Name eines in Brevo unter Kontakte -> Attribute ANGELEGTEN Attributs vom
+// Typ "Datum" -- wird mit dem gewählten Termin befüllt, damit eine Brevo-
+// Automation darauf "X Tage vorher/nachher" triggern kann (Reminder/
+// Aftercare). Muss in Brevo zuerst existieren, siehe README.
+define('ST_BREVO_DATE_ATTRIBUTE', 'NAECHSTE_GESPRAECHSRUNDE');
 
 define('ST_INFOCALL_MEET_LINK', 'HIER-DEN-FESTEN-GOOGLE-MEET-LINK-EINTRAGEN');
 define('ST_INFOCALL_NOTIFY_EMAIL', 'HIER-DEINE-E-MAIL-EINTRAGEN'); // wohin die "jemand hat sich angemeldet"-Mail geht
@@ -96,15 +101,24 @@ function st_infocall_signup_handler(WP_REST_Request $request) {
         return new WP_REST_Response(['error' => 'not_configured'], 500);
     }
 
+    // Termin schon hier parsen (statt erst in st_infocall_send_emails), damit
+    // das Datum auch als Brevo-Attribut mitgeschickt werden kann -- das ist
+    // die Grundlage fuer automatische Reminder-/Aftercare-Mails in Brevo
+    // (Automation, die X Tage vor/nach diesem Attribut auslöst).
+    $termin_dt = st_infocall_parse_termin($termin);
+
     // updateEnabled:true -- falls die E-Mail in Brevo schon existiert (z.B.
     // bereits Newsletter-Kontakt oder frühere Anmeldung), wird der
     // bestehende Kontakt aktualisiert/der Liste hinzugefügt, statt dass
     // Brevo einen Fehler wegen Dopplung zurückgibt.
+    $brevo_attributes = ['FIRSTNAME' => $name];
+    if ($termin_dt) {
+        // Brevo erwartet Datums-Attribute im Format YYYY-MM-DD.
+        $brevo_attributes[ST_BREVO_DATE_ATTRIBUTE] = $termin_dt->format('Y-m-d');
+    }
     $payload = [
         'email'         => $email,
-        'attributes'    => [
-            'FIRSTNAME' => $name,
-        ],
+        'attributes'    => $brevo_attributes,
         'listIds'       => [ST_BREVO_LIST_ID],
         'updateEnabled' => true,
     ];
@@ -138,8 +152,9 @@ function st_infocall_signup_handler(WP_REST_Request $request) {
     ));
 
     // E-Mails verschicken -- unabhaengig vom Brevo-Ergebnis oben, siehe
-    // Kommentar "E-MAILS" im Dateikopf.
-    st_infocall_send_emails($name, $email, $termin);
+    // Kommentar "E-MAILS" im Dateikopf. $termin_dt oben wiederverwenden,
+    // statt den Termin-Text ein zweites Mal zu parsen.
+    st_infocall_send_emails($name, $email, $termin, $termin_dt);
 
     return new WP_REST_Response(['ok' => true], 200);
 }
@@ -203,9 +218,11 @@ function st_infocall_build_ics($start) {
     return $ics;
 }
 
-function st_infocall_send_emails($name, $email, $termin) {
+function st_infocall_send_emails($name, $email, $termin, $termin_dt = null) {
     $vorname = trim(explode(' ', $name)[0]);
-    $termin_dt = st_infocall_parse_termin($termin);
+    if ($termin_dt === null) {
+        $termin_dt = st_infocall_parse_termin($termin);
+    }
     $termin_anzeige = $termin !== '' ? $termin : 'in Kürze';
 
     $ics_file = null;

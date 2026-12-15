@@ -28,11 +28,18 @@ E-Mail dorthin, das Secret bleibt ausschließlich auf dem Server.
    eine neue Liste anlegen (z. B. "Info-Call Anmeldungen") oder eine
    bestehende wählen. Die Listen-ID steht in der Listenübersicht und in
    der URL, wenn die Liste geöffnet ist (z. B. `.../lists/123` → ID `123`).
-3. **Snippet einspielen:** `wpcode-snippet.php` aus diesem Ordner in
+3. **Datums-Attribut anlegen** (Grundlage für automatische Reminder-/
+   Aftercare-Mails, siehe Abschnitt "Reminder & Aftercare automatisieren"
+   unten): In Brevo unter **Kontakte → Attribute → Attribut hinzufügen**
+   ein neues Attribut vom **Typ "Datum"** anlegen, Name exakt
+   `NAECHSTE_GESPRAECHSRUNDE` (muss zu `ST_BREVO_DATE_ATTRIBUTE` im Code
+   passen). Ohne dieses Attribut nimmt Brevo das gesendete Datum
+   stillschweigend nicht an.
+4. **Snippet einspielen:** `wpcode-snippet.php` aus diesem Ordner in
    WPCode als neuen Codeausschnitt anlegen — Typ **PHP-Snippet**,
    Einfügeort **"Run everywhere"** (die REST-Route muss auch auf der
    Vorderseite registriert werden, nicht nur im Adminbereich).
-4. **Alle Werte eintragen**, oben in der Datei:
+5. **Alle Werte eintragen**, oben in der Datei:
    ```php
    define('ST_BREVO_API_KEY', 'HIER-DEINEN-BREVO-API-KEY-EINTRAGEN');
    define('ST_BREVO_LIST_ID', 0); // HIER DIE LISTEN-ID EINTRAGEN
@@ -50,14 +57,14 @@ E-Mail dorthin, das Secret bleibt ausschließlich auf dem Server.
    - `ST_INFOCALL_UHRZEIT`: muss exakt zu der Uhrzeit passen, die im Popup
      selbst steht (`st-infocall-time` im Footer-Widget) — sonst stimmt die
      Uhrzeit im Kalenderanhang nicht mit der im Popup überein.
-5. Snippet aktivieren, speichern.
-6. Im Footer-HTML-Widget (Elementor → Theme Builder → Footer) ist der
+6. Snippet aktivieren, speichern.
+7. Im Footer-HTML-Widget (Elementor → Theme Builder → Footer) ist der
    Formular-Teil bereits auf diesen Endpunkt umgestellt (siehe
    `database/wordpress-content.sql` als dokumentierter Soll-Stand sowie
    den zugehörigen Commit) — dort muss nur noch exakt derselbe geänderte
    `<script>`-Teil ins echte Elementor-Widget übertragen werden, wie bei
    den vorherigen Info-Call-Änderungen auch.
-7. **Testen:** Popup öffnen, mit einer echten (eigenen) E-Mail-Adresse
+8. **Testen:** Popup öffnen, mit einer echten (eigenen) E-Mail-Adresse
    anmelden, danach prüfen:
    - in Brevo unter **Kontakte**, ob der neue Kontakt in der gewünschten
      Liste auftaucht;
@@ -70,9 +77,11 @@ E-Mail dorthin, das Secret bleibt ausschließlich auf dem Server.
 ## Was ankommt
 
 **In Brevo:** E-Mail-Adresse, Vorname (aus dem Namensfeld), Zugehörigkeit
-zur gewählten Liste. Termin und Quelle werden nicht als Brevo-Attribut
-gespeichert (dafür müssten in Brevo zuerst eigene benutzerdefinierte
-Attribute angelegt werden) — sie landen nur im WordPress-Error-Log.
+zur gewählten Liste, sowie — sofern der Termin-Text aus dem Popup sich
+parsen ließ — das Datum der Gesprächsrunde im Attribut
+`NAECHSTE_GESPRAECHSRUNDE` (Schritt 3 oben). Die Quelle
+(`spiritual-touch.de`) wird nicht als Brevo-Attribut gespeichert, landet
+aber im WordPress-Error-Log.
 
 **Per E-Mail an die anmeldende Person:** kurze Bestätigung (Du-Ton, ohne
 Marketing-Floskeln) mit dem Google-Meet-Link und einem ICS-Kalenderanhang
@@ -85,6 +94,40 @@ Name, E-Mail und Termin der Person, die sich gerade eingetragen hat.
 Beide E-Mails werden unabhängig vom Brevo-Ergebnis verschickt — ein
 Brevo-Aussetzer verhindert nicht, dass die Person ihre Bestätigung und du
 deine Benachrichtigung bekommst.
+
+## Reminder & Aftercare automatisieren (Brevo-Automation)
+
+Das `NAECHSTE_GESPRAECHSRUNDE`-Attribut ist die Grundlage, damit Brevo
+selbst automatisch einen Reminder einen Tag vorher und eine Aftercare-Mail
+einen Tag danach verschickt — ganz ohne weiteren Code, nur Einrichtung in
+Brevo unter **Automationen**:
+
+1. **Neue Automation anlegen** → als Trigger **"Kontaktattribut"** /
+   "Date-based" wählen, Attribut `NAECHSTE_GESPRAECHSRUNDE`, Zeitpunkt
+   **"1 Tag vorher"**. Als Aktion eine E-Mail verschicken (Reminder-Text
+   + Meet-Link nochmal nennen).
+2. **Zweite Automation** genauso, aber Zeitpunkt **"1 Tag danach"** für die
+   Aftercare-Mail.
+3. Wichtig: In den Workflow-Einstellungen **"Kontakte dürfen den Workflow
+   mehrfach durchlaufen"** (re-entry) aktivieren — sonst bekommt jemand,
+   der sich für einen späteren Monat erneut einträgt (Attribut ändert sich
+   dann auf ein neues Datum), keinen zweiten Reminder mehr.
+
+Damit das für **alle** Anmeldewege funktioniert (Website, Facebook,
+Ticket Tailor, JoyClub), muss jeder Weg denselben Kontakt mit demselben
+Datum in dieselbe Brevo-Liste schreiben:
+
+- **Website:** passiert bereits automatisch über dieses Snippet.
+- **Ticket Tailor:** die "Offene Gesprächsrunde online"-Reihe
+  (`es_2477302`, kostenloses Ticket "Anmeldung") lässt sich per Zapier an
+  Brevo anbinden (Trigger "New Order" in Ticket Tailor → Aktion
+  "Create/Update Contact" in Brevo, Datum aus dem jeweiligen
+  Event-Vorkommen mappen). Separates Vorhaben, noch nicht eingerichtet.
+- **Facebook / JoyClub:** dort gibt es keine automatisierbare Schnittstelle
+  für Teilnahmelisten mit E-Mail-Adresse. Praktikabelste Lösung: dort nur
+  bewerben und zur echten Anmeldung (Website-Link oder Ticket-Tailor-Link)
+  verlinken, statt eine eigene Anmeldefunktion der jeweiligen Plattform zu
+  nutzen — sonst bleiben diese Anmeldungen zwangsläufig Handarbeit.
 
 ## Bekannte Fehlerquellen
 
