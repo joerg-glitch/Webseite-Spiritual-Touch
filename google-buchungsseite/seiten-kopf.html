@@ -1,0 +1,92 @@
+<!-- ============================================================
+  Google-Buchungsseite – KOPF (Elementor HTML-Widget, oberstes Widget)
+  Darunter folgen Vorgespräch-Karte (seiten-einstieg.html) und das Shortcode-Widget mit dem WPForms-Formular.
+  Alle Klassen beginnen mit "stg-", damit nichts mit Theme/Kit kollidiert.
+  ============================================================ -->
+<style>
+  /* Seitenhintergrund (Elementor-Canvas-Seite hat sonst Weiß) */
+  body:has(.stg-page-marker){ background:#F7F1EA !important; }
+
+  .stg-w{ width:100%; max-width:760px; margin-left:auto; margin-right:auto; }
+
+
+  /* Karte um das WPForms-Formular (Shortcode-Widget trägt die Klasse stg-form) */
+  .stg-form{
+    margin-top:18px; margin-bottom:28px;
+    background:#fff; border-radius:16px; padding:22px 20px 24px;
+    box-shadow:0 1px 2px rgba(46,42,40,.06), 0 8px 28px rgba(46,42,40,.08);
+  }
+  .stg-form .wpforms-container{ margin:0 !important; }
+  .stg-form .wpforms-field{ padding:0 0 18px !important; }
+  .stg-form .wpforms-field-label{
+    font-size:15px !important; font-weight:600 !important; color:#2E2A28 !important;
+    margin-bottom:6px !important;
+  }
+  .stg-form .wpforms-field-sublabel, .stg-form .wpforms-field-description{
+    font-size:13px !important; color:#7A7A7A !important;
+  }
+  .stg-form input[type=text], .stg-form input[type=email], .stg-form input[type=tel],
+  .stg-form input[type=number], .stg-form input[type=url], .stg-form select, .stg-form textarea{
+    width:100% !important; max-width:100% !important; box-sizing:border-box;
+    padding:11px 14px !important; font-size:16px !important; color:#2E2A28 !important;
+    background:#FDFBF8 !important; border:1px solid rgba(91,67,56,.25) !important; border-radius:10px !important;
+    box-shadow:none !important;
+  }
+  .stg-form input:focus, .stg-form select:focus, .stg-form textarea:focus{
+    border-color:#C8B178 !important; outline:2px solid rgba(200,177,120,.35) !important; outline-offset:0;
+  }
+  .stg-form .wpforms-field-row, .stg-form .wpforms-field-row .wpforms-field-row-block{ max-width:100% !important; }
+  .stg-form ul.wpforms-icon-choices, .stg-form .wpforms-field-radio ul, .stg-form .wpforms-field-checkbox ul{ margin:0 !important; padding:0 !important; list-style:none !important; }
+  .stg-form .wpforms-field-radio li, .stg-form .wpforms-field-checkbox li{ margin-bottom:8px !important; }
+  .stg-form .wpforms-field-radio label, .stg-form .wpforms-field-checkbox label{
+    font-size:15px !important; color:#4A4442 !important; font-weight:400 !important;
+  }
+  .stg-form .wpforms-submit-container{ padding-top:6px !important; }
+  .stg-form button.wpforms-submit, .stg-form .wpforms-submit{
+    width:100% !important; padding:14px 22px !important; border-radius:999px !important;
+    background:#C8B178 !important; color:#2E2420 !important; border:1px solid #C8B178 !important;
+    font-size:16px !important; font-weight:600 !important; cursor:pointer; box-shadow:none !important;
+  }
+  .stg-form button.wpforms-submit:hover{ filter:brightness(.96); }
+  .stg-form .wpforms-confirmation-container-full{
+    background:#FBF6E9 !important; border:1px solid #C8B178 !important; color:#2E2A28 !important; border-radius:12px !important;
+  }
+
+  .stg-head{ text-align:center; padding:28px 4px 8px; }
+  .stg-head .stg-brand{
+    display:inline-block; text-decoration:none !important;
+    font-family:"Playfair Display",Georgia,serif !important;
+    font-size:22px; letter-spacing:.04em; color:#2E2A28 !important;
+  }
+  .stg-head .stg-kicker{
+    margin:4px 0 0 !important; font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:#7A7A7A !important;
+  }
+  .stg-head h1{
+    margin:26px 0 10px !important;
+    font-family:"Playfair Display",Georgia,serif !important;
+    font-weight:500 !important; font-size:clamp(28px,6vw,40px) !important; line-height:1.15 !important;
+    color:#2E2A28 !important;
+  }
+  .stg-head .stg-lead{
+    margin:0 auto !important; max-width:520px;
+    font-size:16px !important; line-height:1.6 !important; color:#4A4442 !important;
+  }
+  .stg-head .stg-addr{
+    margin:14px 0 0 !important; font-size:14px !important; color:#7A7A7A !important;
+  }
+  .stg-rule{ width:48px; height:2px; margin:22px auto 0; background:#C8B178; border:0; }
+</style>
+
+<span class="stg-page-marker" aria-hidden="true"></span>
+<header class="stg-head">
+  <a class="stg-brand" href="https://spiritual-touch.de/">Spiritual Touch</a>
+  <p class="stg-kicker">Tantramassage &amp; Körpertherapie · München</p>
+
+  <h1>Termin online buchen</h1>
+  <p class="stg-lead">
+    Lern uns in einem kostenlosen Vorgespräch kennen – oder frag direkt deinen Wunschtermin an.
+  </p>
+  <p class="stg-addr">Olschewskibogen 12 · 80935 München-Feldmoching-Hasenbergl</p>
+  <hr class="stg-rule">
+</header>
