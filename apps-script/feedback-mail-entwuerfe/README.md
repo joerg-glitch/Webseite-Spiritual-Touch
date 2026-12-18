@@ -19,7 +19,11 @@ können (wie `raum-einladung-sync`). Die Alternative als Claude-Routine steht in
 - **Paar** = gleiche Adresse zweimal zur gleichen Zeit (zwei Räume) oder Titel mit
   „Paar/Pärchen/Couple/zu zweit/zu dritt" → eine Mail an die vorhandene Adresse,
   beide Vornamen, Euch/Ihr-Form, Betreff „Nachklang Eures Termins".
-- Sprache aus `Sprache:` – `English` → englische Vorlage.
+- **Vorlage: nur Deutsch** (`FORCE_GERMAN = true`): Auch Gäste mit `Sprache: English` bekommen die
+  deutsche Mail, weil die Trustpilot-Einladung nicht nach Sprache unterscheiden kann. Die
+  englischen Vorlagen bleiben im Code; mit `FORCE_GERMAN = false` sind sie wieder aktiv.
+- **Trustpilot:** Jede Mail enthält den Trustpilot-Satz mit Link und geht per **BCC** an die
+  Trustpilot-Einladungsadresse (Sammelaktion).
 - Eine Mail pro Adresse. **Doppelschutz:** schon ein Entwurf oder (14 Tage) eine
   gesendete Mail mit „Nachklang"/„Afterglow" → überspringen. Gmail-Fehler → lieber kein Entwurf.
 - Zustandslos, schreibt nirgends in Kalender.
@@ -36,17 +40,23 @@ können (wie `raum-einladung-sync`). Die Alternative als Claude-Routine steht in
    übernimmt genau diese Signatur samt Logo. Fehlt der Entwurf, nimmt es die
    Standard-Signatur aus den Gmail-Einstellungen, danach einen Text-Fallback.
    Im Protokoll steht jeweils `Signatur-Quelle: …`.
-4. **Todoist-Token** (ohne ihn entstehen nur die Entwürfe und du bekommst eine Fehlermail):
+4. **Trustpilot-BCC-Adresse:** Projekteinstellungen → Skripteigenschaften → Skripteigenschaft
+   hinzufügen: Name `TRUSTPILOT_BCC`, Wert = die Einladungsadresse (`…@invite.trustpilot.com`).
+   *(Gehört nur dorthin, nie in den Code oder ins Repo – das Repo ist öffentlich, mit der
+   Adresse ließen sich Trustpilot-Einladungen auslösen.)* Fehlt sie, entstehen die Entwürfe
+   **ohne** BCC und du bekommst eine Fehlermail; der Tagesbericht zeigt `Trustpilot-BCC: aktiv`
+   bzw. `NICHT AKTIV`.
+5. **Todoist-Token** (ohne ihn entstehen nur die Entwürfe und du bekommst eine Fehlermail):
    Todoist → Einstellungen → Integrationen → Entwickler → API-Token kopieren → im
    Apps-Script-Projekt **Projekteinstellungen → Skripteigenschaften → Skripteigenschaft
    hinzufügen**: Name `TODOIST_TOKEN`, Wert = Token. *(Der Token gehört nur dorthin, nie in
    den Code oder ins Repo.)*
-5. Funktion **`dryRun`** ausführen → Berechtigungen (Kalender, Gmail, Extern, Mail)
+6. Funktion **`dryRun`** ausführen → Berechtigungen (Kalender, Gmail, Extern, Mail)
    bestätigen → im Ausführungsprotokoll steht, welche Entwürfe entstehen würden.
-6. Funktion **`createFeedbackDrafts`** einmal ausführen → Entwürfe prüfen
+7. Funktion **`createFeedbackDrafts`** einmal ausführen → Entwürfe prüfen
    (Empfänger, Anrede, Signatur/Logo, Todoist-Aufgabe). Direkt nochmal ausführen →
    es darf **nichts Neues** entstehen.
-7. Funktion **`setupDailyTrigger`** einmal ausführen → tägliche Ausführung um 08:00.
+8. Funktion **`setupDailyTrigger`** einmal ausführen → tägliche Ausführung um 08:00.
 
 ## Bewusste Unterschiede zur Claude-Routine
 
@@ -74,6 +84,11 @@ können (wie `raum-einladung-sync`). Die Alternative als Claude-Routine steht in
 5. **Dummy-Adressen** wie `a@a.de` werden ignoriert (Ein-Buchstaben-Name und -Domain).
 
 ## Zu prüfen beim ersten Lauf
+
+- **BCC:** Im erzeugten Entwurf muss die Trustpilot-Adresse im BCC-Feld stehen (in Gmail ggf.
+  „Bcc" einblenden). Trustpilot verschickt die Einladung erst, wenn du den Entwurf **sendest**.
+- **Englischsprachige Gäste** erhalten vorerst eine deutsche Mail und eine deutsche
+  Trustpilot-Einladung. Das steht im Tagesbericht als „Deutsch (Gast: English)".
 
 - **Signatur mit Logo:** Quelle steht im Protokoll (`Signatur-Quelle: …`). Das Logo wird
   aus der Signatur-Vorlage übernommen (extern gehostet oder eingebettet). Fehlt es im

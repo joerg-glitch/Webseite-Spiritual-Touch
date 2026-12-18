@@ -61,7 +61,8 @@ assert.strictEqual(g[0].couple, true); assert.deepStrictEqual(arr(g[0].names), [
 g = ctx.groupGuests_([ev('Raum 1', 'a@example.org', 'Anna & Tom', 'TM', '10:00', '12:00')]);
 assert.strictEqual(g[0].couple, false); assert.deepStrictEqual(arr(g[0].names), ['Anna']);
 
-// Mails
+// Mails (englische Vorlagen: FORCE_GERMAN abschalten)
+vm.runInContext('FORCE_GERMAN = false', ctx);
 let m = ctx.buildMail_({ lang: 'de', couple: true, names: ['Anna', 'Tom'] });
 assert.strictEqual(m.subject, 'Nachklang Eures Termins');
 assert.strictEqual(m.paragraphs[0], 'Hallo Anna und Tom,');
@@ -85,7 +86,7 @@ const rep = ctx.buildSummary_({
 assert.ok(rep.includes('Echtlauf') && rep.includes('NEUE ENTWÜRFE: 1') && rep.includes('AUSGELASSEN') && rep.includes('Coaching'));
 assert.ok(ctx.buildSummary_({ dryRun: true, rooms: [], created: [], skipped: [], ignored: [], errors: ['x'] }, 'Europe/Berlin').includes('PROBELAUF'));
 
-// Trustpilot-Satz in allen vier Vorlagen, Link nur auf dem Wort "Trustpilot"
+// Trustpilot-Satz in allen vier Vorlagen (FORCE_GERMAN noch aus), Link nur auf dem Wort "Trustpilot"
 const TP = 'https://ch.trustpilot.com/review/www.spiritual-touch.de';
 for (const lang of ['de', 'en']) {
   for (const couple of [false, true]) {
@@ -100,5 +101,30 @@ for (const lang of ['de', 'en']) {
 }
 assert.ok(ctx.toPlain_(ctx.buildMail_({ lang: 'de', couple: false, names: ['Anna'] }).paragraphs).includes('wenn Du Deine Erfahrung auf Trustpilot'));
 assert.ok(ctx.toPlain_(ctx.buildMail_({ lang: 'de', couple: true, names: ['Anna'] }).paragraphs).includes('wenn Ihr Eure Erfahrung auf Trustpilot'));
+
+// FORCE_GERMAN: englische Gäste bekommen die deutsche Vorlage
+vm.runInContext('FORCE_GERMAN = true', ctx);
+let de = ctx.buildMail_({ lang: 'en', couple: false, names: ['Max'] });
+assert.strictEqual(de.subject, 'Nachklang Deines Termins');
+assert.strictEqual(de.paragraphs[0], 'Hallo Max,');
+de = ctx.buildMail_({ lang: 'en', couple: true, names: ['Max', 'Eva'] });
+assert.strictEqual(de.subject, 'Nachklang Eures Termins');
+assert.strictEqual(de.paragraphs[0], 'Hallo Max und Eva,');
+assert.ok(ctx.toPlain_(de.paragraphs).includes('Trustpilot ('));
+assert.strictEqual(ctx.langLabel_({ lang: 'en' }), 'Deutsch (Gast: English)');
+assert.strictEqual(ctx.langLabel_({ lang: 'de' }), 'Deutsch');
+
+// BCC aus Skripteigenschaft (gültig / leer / ungültig)
+let prop = 'bcc-test@invite.example.org';
+ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: () => prop }) };
+assert.strictEqual(ctx.getTrustpilotBcc_(), 'bcc-test@invite.example.org');
+prop = '  bcc-test@invite.example.org \n'; assert.strictEqual(ctx.getTrustpilotBcc_(), 'bcc-test@invite.example.org');
+prop = null; assert.strictEqual(ctx.getTrustpilotBcc_(), '');
+prop = 'kein-mail'; assert.strictEqual(ctx.getTrustpilotBcc_(), '');
+
+// Bericht nennt BCC-Status
+const rep2 = ctx.buildSummary_({ dryRun: false, rooms: [], created: [], skipped: [], ignored: [], errors: [], bccActive: false }, 'Europe/Berlin');
+assert.ok(rep2.includes('NICHT AKTIV'));
+assert.ok(ctx.buildSummary_({ dryRun: false, rooms: [], created: [], skipped: [], ignored: [], errors: [], bccActive: true }, 'Europe/Berlin').includes('Trustpilot-BCC: aktiv'));
 
 console.log('ALLE TESTS OK');
