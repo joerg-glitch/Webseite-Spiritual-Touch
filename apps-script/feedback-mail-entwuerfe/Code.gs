@@ -70,14 +70,11 @@ var SIGNATURE_TEMPLATE_SUBJECT = 'Signatur-Vorlage';
 // Trustpilot-Einladungsadresse ("…@invite.trustpilot.com"). Diese Adresse steht
 // NICHT im Code (das Repo ist öffentlich – wer sie kennt, könnte Einladungen
 // auslösen), sondern unter Projekteinstellungen → Skripteigenschaften →
-// TRUSTPILOT_BCC. Fehlt sie, entstehen die Entwürfe ohne BCC und Jörg bekommt
-// eine Fehlermail.
+// TRUSTPILOT_BCC. Alternativ kann sie direkt in der Zeile darunter eingetragen
+// werden – aber nur im Apps-Script-Editor, nie im Repo. Fehlt sie, entstehen die
+// Entwürfe ohne BCC und Jörg bekommt eine Fehlermail.
 var TRUSTPILOT_BCC_PROPERTY = 'TRUSTPILOT_BCC';
-
-// Trustpilot kann nicht nach Sprache unterscheiden → alle Gäste (auch
-// Sprache "English") bekommen vorerst die DEUTSCHE Vorlage. Auf false setzen,
-// um englischsprachigen Gästen wieder die englische Vorlage zu schicken.
-var FORCE_GERMAN = true;
+var TRUSTPILOT_BCC_DIREKT = ''; // z. B. 'xyz@invite.trustpilot.com' (nur im Editor!)
 
 // Fallback, falls keine Signatur geladen werden kann.
 var SIGNATURE_FALLBACK_HTML =
@@ -256,26 +253,17 @@ function groupGuests_(events) {
   });
 }
 
-/** Sprache der Mail: Gast-Sprache, bei FORCE_GERMAN immer Deutsch. */
-function mailLang_(guest) { return FORCE_GERMAN ? 'de' : guest.lang; }
-
-function langLabel_(guest) {
-  if (mailLang_(guest) === 'en') return 'English';
-  return guest.lang === 'en' ? 'Deutsch (Gast: English)' : 'Deutsch';
-}
-
 function buildMail_(guest) {
-  var lang = mailLang_(guest);
-  var tpl = TEMPLATES[lang + '-' + (guest.couple ? 'couple' : 'single')];
+  var tpl = TEMPLATES[guest.lang + '-' + (guest.couple ? 'couple' : 'single')];
   var paragraphs = tpl.paragraphs.map(function (p) {
-    return p.replace('{A}', greeting_(guest.names, lang));
+    return p.replace('{A}', greeting_(guest.names, guest.lang));
   });
   return { subject: tpl.subject, paragraphs: paragraphs };
 }
 
 /** Trustpilot-BCC-Adresse aus den Skripteigenschaften ('' wenn fehlt/ungültig). */
 function getTrustpilotBcc_() {
-  var v = PropertiesService.getScriptProperties().getProperty(TRUSTPILOT_BCC_PROPERTY);
+  var v = PropertiesService.getScriptProperties().getProperty(TRUSTPILOT_BCC_PROPERTY) || TRUSTPILOT_BCC_DIREKT;
   v = String(v || '').trim();
   return /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v) ? v : '';
 }
@@ -362,7 +350,7 @@ function runFeedback_(isDryRun) {
         var mail = buildMail_(g);
         if (isDryRun) {
           Logger.log('[Probelauf] Entwurf an ' + g.email + ' | ' + mail.subject + ' | ' +
-            (g.couple ? 'Paar' : 'Einzel') + ' | ' + langLabel_(g) + ' | BCC: ' + (bcc ? 'ja' : 'NEIN') + '\n' + toPlain_(mail.paragraphs));
+            (g.couple ? 'Paar' : 'Einzel') + ' | ' + g.lang + ' | BCC: ' + (bcc ? 'ja' : 'NEIN') + '\n' + toPlain_(mail.paragraphs));
           created.push({ guest: g, url: '(Probelauf)' });
           info.created.push(g);
           return;
@@ -415,13 +403,13 @@ function buildSummary_(info, tz) {
   var L = [];
   L.push('Modus: ' + (info.dryRun ? 'PROBELAUF (es wird nichts erstellt!)' : 'Echtlauf'));
   if (info.from) L.push('Zeitfenster: Termine vom ' + fmtDate_(info.from, tz) + ' bis vor ' + fmtDate_(info.to, tz));
-  L.push('Trustpilot-BCC: ' + (info.bccActive ? 'aktiv' : 'NICHT AKTIV (Skripteigenschaft fehlt)') + ' | Vorlage: ' + (FORCE_GERMAN ? 'nur Deutsch' : 'Deutsch/Englisch'));
+  L.push('Trustpilot-BCC: ' + (info.bccActive ? 'aktiv' : 'NICHT AKTIV (Skripteigenschaft fehlt)'));
   L.push('Gelesene Termine je Kalender: ' + (info.rooms.join(' | ') || '–'));
   L.push('');
   L.push('NEUE ENTWÜRFE: ' + info.created.length);
   info.created.forEach(function (g) {
     L.push('  + ' + (g.names.join(' & ') || g.email) + ' · Termin ' + fmtDate_(g.start, tz) + ' · ' + g.room +
-      ' · ' + (g.couple ? 'Paar' : 'Einzel') + ' · ' + langLabel_(g));
+      ' · ' + (g.couple ? 'Paar' : 'Einzel') + ' · ' + g.lang);
   });
   L.push('SCHON VORHANDEN (Entwurf oder gesendet): ' + info.skipped.length);
   info.skipped.forEach(function (g) {
@@ -526,7 +514,7 @@ function createTodoistTask_(created) {
     var g = c.guest;
     var who = g.names.length ? g.names.join(' & ') : g.email;
     return '- ' + who + ' · Termin ' + Utilities.formatDate(g.start, tz, 'dd.MM.') + ' · ' + g.room +
-      ' · ' + langLabel_(g) + ' · ' + (g.couple ? 'Paar' : 'Einzel') +
+      ' · ' + g.lang + ' · ' + (g.couple ? 'Paar' : 'Einzel') +
       ' · ' + c.url;
   });
   var res = UrlFetchApp.fetch(TODOIST_API_URL, {
