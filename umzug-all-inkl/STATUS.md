@@ -20,16 +20,18 @@
 
 ## Cloudflare (nächste Woche)
 Zone bei Cloudflare angelegt, **Nameserver noch NICHT umgestellt**.
-- [ ] `brevo1._domainkey`, `brevo2._domainkey`, `*` auf **DNS only** stellen
-- [ ] TXT `google._domainkey` ergänzen (Wert in `DNS-EINTRAEGE.md`)
-- [ ] CNAME `hcy3dc7etpto` → `gv-m2uvpj5vhbxdnw.dv.googlehosted.com` (DNS only) ergänzen
+- [x] `brevo1._domainkey`, `brevo2._domainkey`, `*` auf **DNS only** stellen
+- [x] TXT `google._domainkey` ergänzen (Wert in `DNS-EINTRAEGE.md`)
+- [x] CNAME `hcy3dc7etpto` → `gv-m2uvpj5vhbxdnw.dv.googlehosted.com` (DNS only) ergänzen
 - [ ] optional TXT `kas202612101159._domainkey` (Wert aus KAS)
-- [ ] MX-Prioritäten prüfen (1 / 5)
-- [ ] SSL/TLS-Modus **Full (strict)**
+- [x] MX-Prioritäten prüfen (1 / 5)
+- [x] SSL/TLS-Modus **Full (strict)**, Rocket Loader aus
+- [x] DNSSEC geprüft (21.12.2026): aus, kein DS-Eintrag
 - [ ] Nameserver bei All-Inkl auf Cloudflare umstellen
 - [ ] Speed (Brotli, Early Hints, ggf. APO) + Schutz (WAF, Rate-Limit `wp-login.php`)
 - [ ] Danach testen: Mail-Header, Amelia, Google-Kalender-Sync, Apps-Script-Abläufe
 - [ ] Datenschutzerklärung um Cloudflare ergänzen
 
 ## Rettungsnetz
+Nameserver vor Cloudflare (zum Zurückstellen): `ns5.kasserver.com`, `ns6.kasserver.com`
 Strato: A `81.169.145.95`, AAAA `2a01:238:20a:202:1095::` (bis Vertragsende)
