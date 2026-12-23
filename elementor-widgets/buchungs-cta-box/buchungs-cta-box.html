@@ -1,0 +1,280 @@
+[ameliabooking service=12 trigger="st-vorgespraech-trigger" trigger_type="class" in_dialog=1]
+[ameliabooking service=41 trigger="st-vorgespraech-seminar-trigger" trigger_type="class" in_dialog=1]
+
+<div class="st-buchungs-box">
+  <div class="st-cta-grid">
+
+    <div class="st-cta-col">
+  <p class="st-cta-head">Du bist bereit</p>
+  <a href="https://spiritual-touch.de/buchungsformular/" class="st-btn st-btn-primary st-termin-buchen-link">Termin buchen</a>
+  <a href="https://spiritual-touch.de/institut/events" class="st-btn st-btn-ghost st-event-kalender-default">Event-Kalender</a>
+  <a href="https://spiritual-touch.de/institut/events" class="st-btn st-btn-primary st-institut-kalender-link">Kalender</a>
+</div>
+
+    <div class="st-cta-col">
+  <p class="st-cta-head">Noch unsicher?</p>
+  <button type="button" class="st-btn st-btn-ghost st-vorgespraech-trigger">Kostenloses Vorgespräch</button>
+  <button type="button" class="st-btn st-btn-ghost" onclick="stOpenInfoCall()">Offene Gesprächsrunde</button>
+
+
+  </div>
+</div>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+<!-- Info-Call Pop-up -->
+<div class="st-infocall-overlay" id="st-infocall-overlay" onclick="if(event.target===this) stCloseInfoCall()">
+  <div class="st-infocall-modal">
+    <button class="st-infocall-close" onclick="stCloseInfoCall()">✕</button>
+    <p class="st-infocall-label">Online · Einmal im Monat</p>
+    <h3 class="st-infocall-title">Offene Gesprächsrunde</h3>
+    <p class="st-infocall-date" id="st-infocall-date">Lädt...</p>
+    <p class="st-infocall-time" id="st-infocall-time"></p>
+    <div class="st-infocall-divider"></div>
+    <p class="st-infocall-text">Ein offener Austausch rund um Körperarbeit, Tantramassage und alles, was dich bewegt oder unsicher macht — mit wechselnden Themen. Neue Gesichter sind jederzeit willkommen.</p>
+
+    <div id="st-infocall-form-wrap">
+      <form id="st-infocall-form">
+        <input class="st-infocall-field" type="text" name="name" placeholder="Dein Name" required>
+        <input class="st-infocall-field" type="email" name="email" placeholder="Deine E-Mail" required>
+        <div class="st-infocall-hp" aria-hidden="true">
+          <label for="st-infocall-nachricht-zusatz">Nachricht (bitte leer lassen)</label>
+          <input type="text" id="st-infocall-nachricht-zusatz" name="nachricht_zusatz" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="cf-turnstile" id="st-turnstile-widget" data-sitekey="0x4AAAAAAG9s0iGViQDgo_9E" style="margin-bottom:10px;"></div>
+        <button class="st-infocall-submit" type="submit">Ich bin dabei</button>
+      </form>
+      <p class="st-infocall-unavailable" id="st-infocall-unavailable" style="display:none;">Der nächste Termin steht gerade noch nicht fest — schreib uns gern eine Nachricht, wir melden uns, sobald ein neuer Termin feststeht.</p>
+    </div>
+
+    <div class="st-infocall-success" id="st-infocall-success">
+      <p class="st-infocall-success-title">Schön, dass du dabei bist.</p>
+      <p class="st-infocall-success-text">Den Meet-Link bekommst du rechtzeitig vor dem Termin per E-Mail.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<style>
+.st-buchungs-box{
+  position:fixed !important; right:20px !important; bottom:20px !important; z-index:9999 !important;
+  width:min(360px, calc(100vw - 40px)) !important;
+  background:rgba(46,36,32,.72) !important;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(200,177,120,.28) !important;
+  border-radius:16px !important; box-shadow:0 12px 42px rgba(0,0,0,.38) !important;
+  padding:16px 18px !important; font-family:'Playfair Display', Georgia, serif !important;
+}
+.st-buchungs-box .st-cta-grid{ display:grid !important; grid-template-columns:1fr 1fr !important; }
+.st-buchungs-box .st-cta-col + .st-cta-col{ border-left:1px solid rgba(200,177,120,.20) !important; padding-left:15px !important; margin-left:15px !important; }
+.st-buchungs-box .st-cta-head{
+  font-size:13px !important; font-weight:600 !important; color:#C8B178 !important;
+  margin:0 0 11px 0 !important; text-transform:none !important; letter-spacing:normal !important;
+}
+.st-buchungs-box .st-btn{
+  display:block !important; text-align:center !important; text-decoration:none !important;
+  font-size:13px !important; font-weight:500 !important;
+  text-transform:none !important; letter-spacing:normal !important;
+  padding:9px 10px !important; border-radius:8px !important; margin-bottom:8px !important;
+  cursor:pointer !important; width:100% !important; box-sizing:border-box !important;
+}
+.st-buchungs-box .st-btn-primary{
+  background:#C8B178 !important; color:#2E2420 !important; border:1px solid #C8B178 !important;
+}
+.st-buchungs-box .st-btn-ghost{
+  background:transparent !important; color:#D8C48F !important; border:1px solid rgba(200,177,120,.45) !important;
+}
+.st-buchungs-box .st-cta-note{
+  font-size:11px !important; color:rgba(216,196,143,.7) !important; margin:6px 0 0 0 !important;
+  line-height:1.4 !important; text-transform:none !important;
+}
+
+/* Kalender-als-Primärbutton: standardmäßig ausgeblendet */
+.st-buchungs-box .st-institut-kalender-link{ display:none !important; }
+
+/* Events-Seite: komplette "bereit"-Spalte ausblenden, da man dort schon ist */
+body.st-institut-events .st-buchungs-box .st-cta-col:first-child{ display:none !important; }
+body.st-institut-events .st-buchungs-box .st-cta-col:last-child{ border-left:none !important; padding-left:0 !important; margin-left:0 !important; }
+
+/* Allgemeine Institut-Einzelseiten (nicht Events, nicht Seminar): Standard-Buttons ausblenden, Kalender als Primärbutton zeigen */
+body.st-institut:not(.st-institut-events):not(.st-institut-seminar) .st-buchungs-box .st-termin-buchen-link{ display:none !important; }
+body.st-institut:not(.st-institut-events):not(.st-institut-seminar) .st-buchungs-box .st-event-kalender-default{ display:none !important; }
+body.st-institut:not(.st-institut-events):not(.st-institut-seminar) .st-buchungs-box .st-institut-kalender-link{ display:block !important; }
+
+/* Seminarseiten: Event-Kalender-Link ausblenden, "Platz sichern" (Termin-buchen-Button, per JS umbenannt) bleibt stehen */
+body.st-institut-seminar .st-buchungs-box .st-event-kalender-default{ display:none !important; }
+
+/* Mobil: Box grundsätzlich nur auf Startseite UND auf /institut-Seiten sichtbar */
+@media(max-width:600px){
+  body:not(.home):not(.st-institut) .st-buchungs-box{ display:none !important; }
+}
+
+.st-infocall-overlay{
+  display:none !important; position:fixed !important; inset:0 !important; z-index:10000 !important;
+  background:rgba(20,16,14,.66) !important; backdrop-filter:blur(4px) !important;
+}
+.st-infocall-overlay.st-open{ display:flex !important; align-items:center !important; justify-content:center !important; padding:20px !important; }
+.st-infocall-modal{
+  position:relative !important; width:min(420px, 92vw) !important; max-height:88vh !important; overflow-y:auto !important;
+  background:#F8EEE6 !important; border-radius:16px !important; padding:32px 28px !important;
+  box-shadow:0 24px 64px rgba(0,0,0,.4) !important; font-family:'Playfair Display', Georgia, serif !important;
+}
+.st-infocall-close{
+  position:absolute !important; top:8px !important; right:12px !important; z-index:2 !important;
+  background:rgba(46,36,32,.08) !important; border:none !important; border-radius:50% !important;
+  width:32px !important; height:32px !important; padding:0 !important; line-height:32px !important;
+  font-size:18px !important; font-weight:400 !important; color:#2E2420 !important; cursor:pointer !important;
+}
+.st-infocall-label{ font-size:12px !important; color:#A98A4E !important; margin:0 0 4px 0 !important; }
+.st-infocall-title{ font-size:22px !important; color:#2E2420 !important; margin:0 0 10px 0 !important; }
+.st-infocall-date{ font-size:16px !important; font-weight:600 !important; color:#2E2420 !important; margin:0 !important; }
+.st-infocall-time{ font-size:13px !important; color:#6B5D50 !important; margin:2px 0 16px 0 !important; }
+.st-infocall-divider{ height:1px !important; background:rgba(169,138,78,.3) !important; margin:0 0 16px 0 !important; }
+.st-infocall-text{ font-size:14px !important; color:#4A3F38 !important; line-height:1.5 !important; margin:0 0 20px 0 !important; }
+.st-infocall-field{
+  display:block !important; width:100% !important; box-sizing:border-box !important; margin-bottom:10px !important;
+  padding:10px 12px !important; border-radius:8px !important; border:1px solid rgba(169,138,78,.4) !important;
+  font-family:inherit !important; font-size:14px !important;
+}
+.st-infocall-submit{
+  display:block !important; width:100% !important; padding:11px !important; border-radius:8px !important; border:none !important;
+  background:#C8B178 !important; color:#2E2420 !important; font-weight:600 !important; cursor:pointer !important; font-size:14px !important;
+}
+.st-infocall-success{ display:none !important; }
+.st-infocall-success-title{ font-size:18px !important; color:#2E2420 !important; margin:0 0 8px 0 !important; }
+.st-infocall-success-text{ font-size:14px !important; color:#4A3F38 !important; }
+.st-infocall-hp{
+  position:absolute !important; left:-9999px !important; top:-9999px !important;
+  width:1px !important; height:1px !important; overflow:hidden !important;
+}
+.st-infocall-unavailable{
+  font-size:14px !important; color:#4A3F38 !important; line-height:1.5 !important;
+}
+</style>
+
+<script>
+var stTurnstileWidgetId = null;
+function stOpenInfoCall(){
+  var el = document.getElementById('st-infocall-overlay');
+  if (el) {
+    if (el.parentNode !== document.body) { document.body.appendChild(el); }
+    el.classList.add('st-open');
+    document.body.style.overflow = 'hidden';
+    if (typeof turnstile !== 'undefined') {
+      if (stTurnstileWidgetId === null) {
+        stTurnstileWidgetId = turnstile.render('#st-turnstile-widget');
+      } else {
+        turnstile.reset(stTurnstileWidgetId);
+      }
+    }
+  }
+}
+function stCloseInfoCall(){
+  var el = document.getElementById('st-infocall-overlay');
+  if (el) { el.classList.remove('st-open'); document.body.style.overflow = ''; }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  var dateEl = document.getElementById('st-infocall-date');
+  var timeEl = document.getElementById('st-infocall-time');
+  var formWrap = document.getElementById('st-infocall-form-wrap');
+  var unavailableEl = document.getElementById('st-infocall-unavailable');
+
+  function stRenderTermin(data){
+    if (data && data.available) {
+      dateEl.textContent = data.display;
+      timeEl.textContent = data.time_range + ' · Online via Google Meet';
+      document.getElementById('st-infocall-form').style.display = '';
+      if (unavailableEl) unavailableEl.style.display = 'none';
+    } else {
+      dateEl.textContent = 'Termin folgt';
+      timeEl.textContent = 'Online via Google Meet';
+      document.getElementById('st-infocall-form').style.display = 'none';
+      if (unavailableEl) unavailableEl.style.display = 'block';
+    }
+  }
+
+  if (dateEl) {
+    fetch('https://spiritual-touch.de/wp-json/st/v1/infocall-next-termin')
+      .then(function(r){ return r.json(); })
+      .then(stRenderTermin)
+      .catch(function(){ stRenderTermin(null); });
+  }
+
+  var infocallForm = document.getElementById('st-infocall-form');
+  if (infocallForm) {
+    infocallForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var turnstileToken = (typeof turnstile !== 'undefined' && stTurnstileWidgetId !== null)
+        ? turnstile.getResponse(stTurnstileWidgetId) : '';
+      if (!turnstileToken) {
+        alert('Bitte bestätige kurz die Sicherheitsabfrage, bevor du dich anmeldest.');
+        return;
+      }
+      var daten = {
+        name: this.name.value,
+        email: this.email.value,
+        nachricht_zusatz: this.nachricht_zusatz.value,
+        turnstileToken: turnstileToken
+      };
+      fetch('https://spiritual-touch.de/wp-json/st/v1/infocall-signup', {
+        method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(daten)
+      }).then(function(r){
+        if (r.status === 200) {
+          document.getElementById('st-infocall-form-wrap').style.display = 'none';
+          document.getElementById('st-infocall-success').style.display = 'block';
+        } else {
+          alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
+          if (typeof turnstile !== 'undefined' && stTurnstileWidgetId !== null) { turnstile.reset(stTurnstileWidgetId); }
+        }
+      }).catch(function(){
+        alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
+      });
+    });
+  }
+});
+
+// /institut-Logik: Body-Klassen setzen (NEU)
+(function(){
+  var path = window.location.pathname.replace(/^\/en/, '');
+  var isInstitut = path.indexOf('/institut') === 0;
+  var isEvents = path.indexOf('/institut/events') === 0;
+  if (isInstitut) document.body.classList.add('st-institut');
+  if (isEvents) document.body.classList.add('st-institut-events');
+
+  // Vorgespräch auf allen Institut-Seiten: Jörg-only-Service (41) statt Eva+Jörg (12)
+  if (isInstitut) {
+    var vgBtn = document.querySelector('.st-buchungs-box .st-vorgespraech-trigger');
+    if (vgBtn) {
+      vgBtn.classList.remove('st-vorgespraech-trigger');
+      vgBtn.classList.add('st-vorgespraech-seminar-trigger');
+    }
+  }
+})();
+
+var ST_SEMINAR_PAGES = {
+  '/institut/grundseminar/': 'Platz sichern',
+  '/institut/vertiefung/': 'Platz sichern'
+  // weitere Seminare hier ergänzen, sobald sie fertig gebaut sind:
+  // '/institut/vertiefung/': 'Platz sichern',
+};
+
+(function(){
+  var path = window.location.pathname.replace(/^\/en/, '').replace(/\/$/, '') + '/';
+  var label = ST_SEMINAR_PAGES[path];
+  if (!label) return;
+
+  var pageHasAmelia = document.querySelector('.st-amelia-trigger');
+  if (!pageHasAmelia) return;
+
+  document.body.classList.add('st-institut-seminar');
+
+  var btn = document.querySelector('.st-buchungs-box .st-btn-primary');
+  if (!btn) return;
+
+  btn.textContent = label;
+  btn.removeAttribute('href');
+  btn.classList.add('st-amelia-trigger');
+  btn.style.cursor = 'pointer';
+})();
+</script>
