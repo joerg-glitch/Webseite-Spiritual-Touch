@@ -202,7 +202,7 @@ für `st-infocall-date`/das Formular — die `/institut`-Pfaderkennung und
 
 **HTML (ersetzt den Popup-Block):**
 ```html
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 <!-- Info-Call Pop-up -->
 <div class="st-infocall-overlay" id="st-infocall-overlay" onclick="if(event.target===this) stCloseInfoCall()">
@@ -223,7 +223,7 @@ für `st-infocall-date`/das Formular — die `/institut`-Pfaderkennung und
           <label for="st-infocall-nachricht-zusatz">Nachricht (bitte leer lassen)</label>
           <input type="text" id="st-infocall-nachricht-zusatz" name="nachricht_zusatz" tabindex="-1" autocomplete="off">
         </div>
-        <div class="cf-turnstile" data-sitekey="DEIN-SITE-KEY" style="margin-bottom:10px;"></div>
+        <div class="cf-turnstile" id="st-turnstile-widget" data-sitekey="DEIN-SITE-KEY" style="margin-bottom:10px;"></div>
         <button class="st-infocall-submit" type="submit">Ich bin dabei</button>
       </form>
       <p class="st-infocall-unavailable" id="st-infocall-unavailable" style="display:none;">Der nächste Termin steht gerade noch nicht fest — schreib uns gern eine Nachricht, wir melden uns, sobald ein neuer Termin feststeht.</p>
@@ -238,6 +238,36 @@ für `st-infocall-date`/das Formular — die `/institut`-Pfaderkennung und
 ```
 Wichtig: `data-sitekey="DEIN-SITE-KEY"` durch den echten Turnstile-Site-Key
 ersetzen (Schritt 1 oben).
+
+**Korrektur 23.12.2026 (nach erstem Live-Test nötig):** Das Script lädt jetzt
+mit `?render=explicit` statt sich automatisch selbst zu rendern. Grund: Das
+Popup ist bis zum Öffnen `display:none`, und Turnstile wirft beim Versuch,
+sich in einem unsichtbaren Container zu rendern, einen `NaN`-Fehler (bekanntes
+Cloudflare-Verhalten). Mit `render=explicit` rendert sich Turnstile NICHT
+mehr von selbst — das übernimmt jetzt `stOpenInfoCall()` unten, und zwar
+genau in dem Moment, in dem das Popup sichtbar wird. Diese Funktion muss
+daher mit ersetzt werden (sie liegt an einer anderen Stelle im Widget als
+der Popup-Block oben, meist direkt über `stCloseInfoCall()`):
+
+```javascript
+var stTurnstileWidgetId = null;
+function stOpenInfoCall(){
+  var el = document.getElementById('st-infocall-overlay');
+  if (el) {
+    if (el.parentNode !== document.body) { document.body.appendChild(el); }
+    el.classList.add('st-open');
+    document.body.style.overflow = 'hidden';
+    if (typeof turnstile !== 'undefined') {
+      if (stTurnstileWidgetId === null) {
+        stTurnstileWidgetId = turnstile.render('#st-turnstile-widget');
+      } else {
+        turnstile.reset(stTurnstileWidgetId);
+      }
+    }
+  }
+}
+```
+`stCloseInfoCall()` bleibt unverändert.
 
 **CSS (nur ergänzen, Rest der `.st-infocall-*`-Regeln bleibt unverändert):**
 ```css
@@ -283,8 +313,8 @@ document.addEventListener('DOMContentLoaded', function(){
   if (infocallForm) {
     infocallForm.addEventListener('submit', function(e){
       e.preventDefault();
-      var tsInput = document.querySelector('.cf-turnstile input[name="cf-turnstile-response"]');
-      var turnstileToken = tsInput ? tsInput.value : '';
+      var turnstileToken = (typeof turnstile !== 'undefined' && stTurnstileWidgetId !== null)
+        ? turnstile.getResponse(stTurnstileWidgetId) : '';
       if (!turnstileToken) {
         alert('Bitte bestätige kurz die Sicherheitsabfrage, bevor du dich anmeldest.');
         return;
@@ -303,7 +333,7 @@ document.addEventListener('DOMContentLoaded', function(){
           document.getElementById('st-infocall-success').style.display = 'block';
         } else {
           alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
-          if (typeof turnstile !== 'undefined') { turnstile.reset(); }
+          if (typeof turnstile !== 'undefined' && stTurnstileWidgetId !== null) { turnstile.reset(stTurnstileWidgetId); }
         }
       }).catch(function(){
         alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
