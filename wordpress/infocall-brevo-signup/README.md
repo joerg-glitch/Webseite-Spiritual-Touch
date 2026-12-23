@@ -139,4 +139,186 @@ Datum in dieselbe Brevo-Liste schreiben:
 | Route antwortet mit `too_many_attempts` (429) | Mehr als 5 Anmeldungen von derselben IP innerhalb einer Stunde (eingebauter Spam-Schutz) | Normalerweise kein Problem für echte Besucher; bei Bedarf Grenze in `st_infocall_rate_limited()` anpassen |
 | Bestätigungsmail kommt an, aber ohne ICS-Anhang | `termin`-Text aus dem Popup ließ sich nicht parsen (z. B. weil gerade "Termin folgt in Kürze" angezeigt wurde, siehe `ST_TERMINE`-Liste im Footer-Widget) | Prüfen, ob `ST_TERMINE` im Widget noch künftige Termine enthält; Fehler steht zusätzlich im Error-Log |
 | Interne Benachrichtigung an dich kommt nicht an | `ST_INFOCALL_NOTIFY_EMAIL` noch nicht eingetragen (Platzhalterwert) | Error-Log prüfen, Wert eintragen |
-| Uhrzeit im Kalenderanhang stimmt nicht mit dem Popup überein | `ST_INFOCALL_UHRZEIT` wurde nicht mit angepasst, nachdem die Uhrzeit im Popup geändert wurde | Beide Stellen immer gemeinsam ändern (Popup-Text `st-infocall-time` und `ST_INFOCALL_UHRZEIT`) |
+| Uhrzeit im Kalenderanhang stimmt nicht mit dem Popup überein | `ST_INFOCALL_UHRZEIT` wurde nicht mit angepasst, nachdem die Uhrzeit im Popup geändert wurde | **Seit 23.12.2026 erledigt sich das von selbst** (siehe Abschnitt unten) — die Uhrzeit im Popup kommt jetzt live vom Server, nicht mehr aus einem separat gepflegten Text |
+
+---
+
+## Spam-Vorfall 23.12.2026: Turnstile, Honeypot & zentrale Terminquelle
+
+**Was passiert war:** Über Nacht kamen 31 automatisierte Spam-Anmeldungen rein.
+Die Bestätigungsmails (inkl. echtem Meet-Link) wurden trotzdem verschickt,
+weil (a) es keinen wirksamen Spam-Schutz gab (nur eine lockere IP-Rate-
+Begrenzung) und (b) der Termin bis dahin NUR im Browser-JS stand
+(`ST_TERMINE`-Liste im Footer-Widget) — war die Liste leer/veraltet (wie
+genau zum Vorfallszeitpunkt), zeigte das Popup zwar "Termin folgt in
+Kürze", der Server verschickte aber trotzdem den vollständigen Meet-Link,
+weil er dem vom Browser mitgeschickten Text blind vertraute.
+
+**Fix, in zwei Teilen:**
+
+1. **Zentrale Terminquelle.** Der Termin steht jetzt ausschließlich in
+   `ST_INFOCALL_NEXT_DATE` im PHP-Snippet (`wpcode-snippet.php`). Die
+   Website holt sich Datum + Uhrzeit über eine neue, rein lesende Route
+   (`GET /wp-json/st/v1/infocall-next-termin`) — dieselbe Quelle, die auch
+   die Bestätigungsmail und den ICS-Anhang befüllt. Ist dort kein gültiger
+   künftiger Termin eingetragen, meldet die Route `available: false`, das
+   Popup zeigt "Termin folgt" und blendet das Formular aus — UND der
+   POST-Handler lehnt jede Anmeldung mit einem Fehler ab (kein Brevo-
+   Eintrag, keine Mail). Es gibt keine automatische Terminberechnung mehr
+   und keine Liste mit mehreren Terminen zum Durchrotieren — bewusst so,
+   damit nie ein Termin "erfunden" werden kann.
+2. **Cloudflare Turnstile + Honeypot.** Serverseitig geprüftes
+   Turnstile-Token (Secret bleibt nur im PHP) plus ein verstecktes
+   Honeypot-Feld (`nachricht_zusatz`) im Formular. Beides greift auch bei
+   direkten Requests an die REST-Route ohne Browser — nicht nur
+   clientseitig. Rate-Limit zusätzlich von 5/Stunde auf 3/Stunde verschärft.
+
+### Neu einzurichten (einmalig)
+
+1. **Cloudflare Turnstile anlegen:** Cloudflare-Dashboard (falls die Domain
+   noch nicht dort liegt: kostenloses Konto reicht, Turnstile braucht
+   keinen aktiven DNS-Proxy) → **Turnstile** → **Add Widget** → Domain
+   `spiritual-touch.de` eintragen, Widget-Typ **"Managed"**. Liefert einen
+   **Site Key** (öffentlich, darf ins Frontend) und einen **Secret Key**
+   (bleibt nur im PHP-Snippet).
+2. In `wpcode-snippet.php` eintragen:
+   ```php
+   define('ST_INFOCALL_TURNSTILE_SITE_KEY', 'DEIN-SITE-KEY');
+   define('ST_INFOCALL_TURNSTILE_SECRET_KEY', 'DEIN-SECRET-KEY');
+   ```
+3. Den Site Key zusätzlich im Footer-HTML-Widget eintragen (siehe
+   `data-sitekey="..."` im Block unten — exakt derselbe Wert wie oben,
+   nur der Site Key, NIEMALS der Secret Key gehört ins HTML-Widget).
+4. `ST_INFOCALL_NEXT_DATE` auf `'2027-01-14'` gesetzt (nächster Termin,
+   14.01.2027, 19:00–20:30 Uhr) — ist bereits im Code-Stand unten enthalten.
+
+### Vollständiger Ersatz-Block fürs Footer-HTML-Widget
+
+Ersetzt den kompletten Info-Call-Teil (Popup-HTML von `<!-- Info-Call
+Pop-up -->` bis zum schließenden `</div>` des Overlays, PLUS den
+JavaScript-Teil von `document.addEventListener('DOMContentLoaded', ...)`
+für `st-infocall-date`/das Formular — die `/institut`-Pfaderkennung und
+`ST_SEMINAR_PAGES` darunter NICHT anfassen, die bleiben wie sie sind).
+
+**HTML (ersetzt den Popup-Block):**
+```html
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+<!-- Info-Call Pop-up -->
+<div class="st-infocall-overlay" id="st-infocall-overlay" onclick="if(event.target===this) stCloseInfoCall()">
+  <div class="st-infocall-modal">
+    <button class="st-infocall-close" onclick="stCloseInfoCall()">✕</button>
+    <p class="st-infocall-label">Online · Einmal im Monat</p>
+    <h3 class="st-infocall-title">Offene Gesprächsrunde</h3>
+    <p class="st-infocall-date" id="st-infocall-date">Lädt...</p>
+    <p class="st-infocall-time" id="st-infocall-time"></p>
+    <div class="st-infocall-divider"></div>
+    <p class="st-infocall-text">Ein offener Austausch rund um Körperarbeit, Tantramassage und alles, was dich bewegt oder unsicher macht — mit wechselnden Themen. Neue Gesichter sind jederzeit willkommen.</p>
+
+    <div id="st-infocall-form-wrap">
+      <form id="st-infocall-form">
+        <input class="st-infocall-field" type="text" name="name" placeholder="Dein Name" required>
+        <input class="st-infocall-field" type="email" name="email" placeholder="Deine E-Mail" required>
+        <div class="st-infocall-hp" aria-hidden="true">
+          <label for="st-infocall-nachricht-zusatz">Nachricht (bitte leer lassen)</label>
+          <input type="text" id="st-infocall-nachricht-zusatz" name="nachricht_zusatz" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="cf-turnstile" data-sitekey="DEIN-SITE-KEY" style="margin-bottom:10px;"></div>
+        <button class="st-infocall-submit" type="submit">Ich bin dabei</button>
+      </form>
+      <p class="st-infocall-unavailable" id="st-infocall-unavailable" style="display:none;">Der nächste Termin steht gerade noch nicht fest — schreib uns gern eine Nachricht, wir melden uns, sobald ein neuer Termin feststeht.</p>
+    </div>
+
+    <div class="st-infocall-success" id="st-infocall-success">
+      <p class="st-infocall-success-title">Schön, dass du dabei bist.</p>
+      <p class="st-infocall-success-text">Den Meet-Link bekommst du rechtzeitig vor dem Termin per E-Mail.</p>
+    </div>
+  </div>
+</div>
+```
+Wichtig: `data-sitekey="DEIN-SITE-KEY"` durch den echten Turnstile-Site-Key
+ersetzen (Schritt 1 oben).
+
+**CSS (nur ergänzen, Rest der `.st-infocall-*`-Regeln bleibt unverändert):**
+```css
+.st-infocall-hp{
+  position:absolute !important; left:-9999px !important; top:-9999px !important;
+  width:1px !important; height:1px !important; overflow:hidden !important;
+}
+.st-infocall-unavailable{
+  font-size:14px !important; color:#4A3F38 !important; line-height:1.5 !important;
+}
+```
+
+**JavaScript (ersetzt den kompletten Block von `document.addEventListener('DOMContentLoaded', function(){` bis zum Ende des Submit-Handlers — die `/institut`-Pfaderkennung und `ST_SEMINAR_PAGES` danach bleiben unverändert):**
+```javascript
+document.addEventListener('DOMContentLoaded', function(){
+  var dateEl = document.getElementById('st-infocall-date');
+  var timeEl = document.getElementById('st-infocall-time');
+  var formWrap = document.getElementById('st-infocall-form-wrap');
+  var unavailableEl = document.getElementById('st-infocall-unavailable');
+
+  function stRenderTermin(data){
+    if (data && data.available) {
+      dateEl.textContent = data.display;
+      timeEl.textContent = data.time_range + ' · Online via Google Meet';
+      document.getElementById('st-infocall-form').style.display = '';
+      if (unavailableEl) unavailableEl.style.display = 'none';
+    } else {
+      dateEl.textContent = 'Termin folgt';
+      timeEl.textContent = 'Online via Google Meet';
+      document.getElementById('st-infocall-form').style.display = 'none';
+      if (unavailableEl) unavailableEl.style.display = 'block';
+    }
+  }
+
+  if (dateEl) {
+    fetch('https://spiritual-touch.de/wp-json/st/v1/infocall-next-termin')
+      .then(function(r){ return r.json(); })
+      .then(stRenderTermin)
+      .catch(function(){ stRenderTermin(null); });
+  }
+
+  var infocallForm = document.getElementById('st-infocall-form');
+  if (infocallForm) {
+    infocallForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var tsInput = document.querySelector('.cf-turnstile input[name="cf-turnstile-response"]');
+      var turnstileToken = tsInput ? tsInput.value : '';
+      if (!turnstileToken) {
+        alert('Bitte bestätige kurz die Sicherheitsabfrage, bevor du dich anmeldest.');
+        return;
+      }
+      var daten = {
+        name: this.name.value,
+        email: this.email.value,
+        nachricht_zusatz: this.nachricht_zusatz.value,
+        turnstileToken: turnstileToken
+      };
+      fetch('https://spiritual-touch.de/wp-json/st/v1/infocall-signup', {
+        method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(daten)
+      }).then(function(r){
+        if (r.status === 200) {
+          document.getElementById('st-infocall-form-wrap').style.display = 'none';
+          document.getElementById('st-infocall-success').style.display = 'block';
+        } else {
+          alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
+          if (typeof turnstile !== 'undefined') { turnstile.reset(); }
+        }
+      }).catch(function(){
+        alert('Die Anmeldung hat leider nicht geklappt. Bitte versuch es gleich noch einmal oder schreib uns direkt.');
+      });
+    });
+  }
+});
+```
+
+### Monatliche Pflege (neue Routine ab jetzt)
+
+Ein neuer Termin wird ab jetzt **nur noch an einer Stelle** eingetragen:
+`ST_INFOCALL_NEXT_DATE` im WPCode-Snippet (Format `'YYYY-MM-DD'`). Danach
+Snippet speichern — fertig. Kein Eintrag mehr im Elementor-Footer-Widget
+nötig (das war die alte `ST_TERMINE`-Liste, die mit diesem Fix entfällt).
+Ist gerade kein neuer Termin bekannt: `ST_INFOCALL_NEXT_DATE` auf `''`
+(leerer String) setzen — Website zeigt dann "Termin folgt", und niemand
+kann sich für einen nicht-existierenden Termin anmelden.
