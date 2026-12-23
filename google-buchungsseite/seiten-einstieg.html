@@ -1,0 +1,63 @@
+<!-- ============================================================
+  Google-Buchungsseite – EINSTIEG (Elementor HTML-Widget, zweites Widget)
+  1) Karte "Kostenloses Vorgespräch" -> Google-Kalender-Terminseite
+  2) Überschrift über dem Buchungsformular (Sprungziel #stg-formular)
+  Darunter folgt das Shortcode-Widget mit dem WPForms-Formular.
+  ============================================================ -->
+<style>
+  .stg-intro{
+    display:flex; flex-direction:column; gap:14px;
+    margin:22px 0 0; padding:22px 22px 20px;
+    background:#FBF6E9; border:1px solid #C8B178; border-radius:16px;
+    box-shadow:0 1px 2px rgba(46,42,40,.05);
+  }
+  .stg-intro .stg-intro-title{
+    margin:0 !important;
+    font-family:"Playfair Display",Georgia,serif !important;
+    font-size:21px !important; line-height:1.25 !important; font-weight:500 !important;
+    color:#2E2A28 !important;
+  }
+  .stg-intro .stg-intro-text{
+    margin:0 !important; font-size:15px !important; line-height:1.55 !important; color:#4A4442 !important;
+  }
+  .stg-intro .stg-intro-actions{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .stg-intro a.stg-btn{
+    display:inline-block; text-decoration:none !important; cursor:pointer;
+    padding:12px 22px; border-radius:999px;
+    background:#C8B178; color:#2E2420 !important; border:1px solid #C8B178;
+    font-size:15px; font-weight:600; line-height:1.2;
+    transition:filter .15s ease, transform .15s ease;
+  }
+  .stg-intro a.stg-btn:hover, .stg-intro a.stg-btn:focus-visible{ filter:brightness(.96); transform:translateY(-1px); outline:none; }
+  .stg-intro a.stg-link{
+    font-size:14.5px; color:#5B4338 !important; text-decoration:underline; text-underline-offset:3px;
+  }
+
+  .stg-formhead{ text-align:center; padding:30px 4px 4px; scroll-margin-top:16px; }
+  .stg-formhead .stg-formhead-title{
+    margin:0 0 6px !important;
+    font-family:"Playfair Display",Georgia,serif !important;
+    font-size:clamp(22px,5vw,28px) !important; line-height:1.2 !important; font-weight:500 !important;
+    color:#2E2A28 !important;
+  }
+  .stg-formhead .stg-formhead-text{
+    margin:0 auto !important; max-width:480px; font-size:15px !important; line-height:1.55 !important;
+    color:#4A4442 !important;
+  }
+</style>
+
+<section class="stg-intro" aria-labelledby="stg-intro-title">
+  <h2 class="stg-intro-title" id="stg-intro-title">Unsicher? Kostenloses Vorgespräch</h2>
+  <p class="stg-intro-text">
+    Unverbindlich und ohne Verpflichtung – such dir direkt einen passenden Termin im Kalender aus.
+  </p>
+  <div class="stg-intro-actions">
+    <a class="stg-btn" href="https://calendar.app.google/nED4UYLqaaF9cC2J8" target="_blank" rel="noopener">Vorgespräch-Termin wählen</a>
+    <a class="stg-link" href="#stg-formular">Oder gleich einen Termin anfragen&nbsp;↓</a>
+  </div>
+</section>
+
+<div class="stg-formhead" id="stg-formular">
+  <h2 class="stg-formhead-title">Termin anfragen</h2>
+  <p class="stg-formhead-text">Fülle das Formular aus – wir melden uns bei dir.</p>
+</div>
